@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import useSWR from 'swr'
 import { Coins, Dices, Loader2 } from 'lucide-react'
+import { SpinWheel } from '@/components/games/spin-wheel'
 import { fetchWallet } from '@/lib/economy-client'
 import { playGame, type GameResult } from '@/lib/feroxy-client'
 import { cn } from '@/lib/utils'
@@ -12,7 +13,7 @@ const MIN_BET = 10
 const MAX_BET = 1_000_000
 const SYMBOLS = ['🍒', '🍋', '🔔', '⭐', '7️⃣']
 
-type GameId = 'slot' | 'coinflip'
+type GameId = 'slot' | 'coinflip' | 'wheel'
 
 function randomSymbol(): string {
   return SYMBOLS[Math.floor(Math.random() * SYMBOLS.length)]
@@ -38,8 +39,7 @@ export function GamesBoard() {
           Oyunlar
         </h1>
         <p className="text-sm text-muted-foreground">
-          Site Jetonunla oyna. Sonuçlar sunucuda belirlenir; bahis tutarı kadar Jetonun olmalı. Sorumlu oyna: kaybetmeyi göze
-          alabileceğinden fazlasını yatırma.
+          Site Jetonunla oyna veya 24 saatte bir ücretsiz Günlük Çarkı çevir. Sonuçlar sunucuda belirlenir.
         </p>
       </header>
 
@@ -58,11 +58,12 @@ export function GamesBoard() {
               <Coins className="h-4 w-4 text-primary" aria-hidden="true" />
               {`${coins.toLocaleString('tr-TR')} Jeton`}
             </span>
-            <div role="tablist" aria-label="Oyun seç" className="flex gap-2">
+            <div role="tablist" aria-label="Oyun seç" className="flex flex-wrap gap-2">
               {(
                 [
                   { id: 'slot', label: 'Slot Makinesi' },
                   { id: 'coinflip', label: 'Yazı / Tura' },
+                  { id: 'wheel', label: 'Günlük Çark' },
                 ] as const
               ).map((item) => (
                 <button
@@ -82,51 +83,51 @@ export function GamesBoard() {
             </div>
           </div>
 
-          <div className="flex flex-col gap-2 rounded-2xl border border-border bg-card p-4">
-            <label htmlFor="bet" className="text-sm font-medium">
-              Bahis (Jeton)
-            </label>
-            <div className="flex flex-wrap items-center gap-2">
-              <input
-                id="bet"
-                type="number"
-                inputMode="numeric"
-                min={MIN_BET}
-                max={MAX_BET}
-                value={bet}
-                onChange={(event) => setBet(event.target.value)}
-                className="w-40 rounded-xl border border-border bg-background px-3 py-2.5 text-sm tabular-nums focus-visible:outline-2 focus-visible:outline-ring"
-              />
-              {[
-                { label: 'Min', action: () => setBetClamped(MIN_BET) },
-                { label: '½', action: () => setBetClamped(betValue / 2) },
-                { label: '2×', action: () => setBetClamped(betValue * 2) },
-                { label: 'Maks', action: () => setBetClamped(Math.min(coins, MAX_BET)) },
-              ].map((chip) => (
-                <button
-                  key={chip.label}
-                  type="button"
-                  onClick={chip.action}
-                  className="rounded-lg border border-border px-3 py-2 text-xs font-medium text-muted-foreground transition hover:bg-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
-                >
-                  {chip.label}
-                </button>
-              ))}
+          {game !== 'wheel' && (
+            <div className="flex flex-col gap-2 rounded-2xl border border-border bg-card p-4">
+              <label htmlFor="bet" className="text-sm font-medium">
+                Bahis (Jeton)
+              </label>
+              <div className="flex flex-wrap items-center gap-2">
+                <input
+                  id="bet"
+                  type="number"
+                  inputMode="numeric"
+                  min={MIN_BET}
+                  max={MAX_BET}
+                  value={bet}
+                  onChange={(event) => setBet(event.target.value)}
+                  className="w-40 rounded-xl border border-border bg-background px-3 py-2.5 text-sm tabular-nums focus-visible:outline-2 focus-visible:outline-ring"
+                />
+                {[
+                  { label: 'Min', action: () => setBetClamped(MIN_BET) },
+                  { label: '½', action: () => setBetClamped(betValue / 2) },
+                  { label: '2×', action: () => setBetClamped(betValue * 2) },
+                  { label: 'Maks', action: () => setBetClamped(Math.min(coins, MAX_BET)) },
+                ].map((chip) => (
+                  <button
+                    key={chip.label}
+                    type="button"
+                    onClick={chip.action}
+                    className="rounded-lg border border-border px-3 py-2 text-xs font-medium text-muted-foreground transition hover:bg-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+                  >
+                    {chip.label}
+                  </button>
+                ))}
+              </div>
+              {!betValid && bet !== '' && (
+                <p className="text-xs text-muted-foreground">
+                  {betValue > coins
+                    ? 'Yeterli Jetonun yok.'
+                    : `Bahis ${MIN_BET.toLocaleString('tr-TR')} ile ${MAX_BET.toLocaleString('tr-TR')} arasında bir tam sayı olmalı.`}
+                </p>
+              )}
             </div>
-            {!betValid && bet !== '' && (
-              <p className="text-xs text-muted-foreground">
-                {betValue > coins
-                  ? 'Yeterli Jetonun yok.'
-                  : `Bahis ${MIN_BET.toLocaleString('tr-TR')} ile ${MAX_BET.toLocaleString('tr-TR')} arasında bir tam sayı olmalı.`}
-              </p>
-            )}
-          </div>
-
-          {game === 'slot' ? (
-            <SlotMachine bet={betValue} canPlay={betValid} onDone={() => void mutate()} />
-          ) : (
-            <CoinFlip bet={betValue} canPlay={betValid} onDone={() => void mutate()} />
           )}
+
+          {game === 'slot' && <SlotMachine bet={betValue} canPlay={betValid} onDone={() => void mutate()} />}
+          {game === 'coinflip' && <CoinFlip bet={betValue} canPlay={betValid} onDone={() => void mutate()} />}
+          {game === 'wheel' && <SpinWheel onDone={() => void mutate()} />}
         </>
       )}
     </>
