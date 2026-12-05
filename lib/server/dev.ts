@@ -15,12 +15,12 @@ import {
   readState,
   type Account,
   type PaymentRequest,
+  type PromoCode,
   type StoreState,
 } from '@/lib/server/profile-store'
 import { recordTransaction } from '@/lib/server/wallet'
 import type { BadgeId } from '@/lib/types'
 
-// Şifre sunucuda kontrol edilir, istemci paketine girmez. Üretimde DEV_PANEL_PASSWORD ortam değişkeniyle değiştirmeni öneririz.
 const DEFAULT_DEV_PASSWORD = 'feroxa2627badgevermedev'
 const MAX_FAILURES = 8
 const FAILURE_WINDOW_MS = 10 * 60 * 1000
@@ -86,7 +86,6 @@ function toDevUser(state: StoreState, account: Account): DevUser {
   }
 }
 
-// Sıra ID (#1, 1), hesap kimliği veya kullanıcı adına göre arar.
 export async function searchUsers(query: string): Promise<DevUser[]> {
   const raw = query.trim()
   const text = raw.toLowerCase().replace(/^@/, '')
@@ -107,7 +106,7 @@ export async function searchUsers(query: string): Promise<DevUser[]> {
   for (const handle of Object.values(state.handles)) {
     const owner = lookupAccount(state, handle.ownerId)
     if (!owner) continue
-    if (handle.profile.id === raw || handle.username === text || handle.username.includes(text)) {
+    if (handle.profile.id === query.trim() || handle.username === text || handle.username.includes(text)) {
       found.set(owner.id, owner)
     }
   }
@@ -175,7 +174,6 @@ export async function devChangeCoins(accountId: string, amount: number, label: s
   }
   return mutateState((state) => {
     const account = requireAccount(state, accountId)
-    // Bakiye eksiye düşmez.
     const applied = Math.max(amount, -account.coins)
     recordTransaction(account, applied, label || (amount > 0 ? 'Geliştirici eklemesi' : 'Geliştirici düzeltmesi'))
     return toDevUser(state, account)
@@ -198,4 +196,37 @@ export async function resolvePaymentRequest(id: string, approve: boolean): Promi
     }
   })
   return listPaymentRequests()
+}
+
+export async function listPromoCodes(): Promise<PromoCode[]> {
+  const state = await readState()
+  return Object.values(state.promoCodes ?? {}).reverse()
+}
+
+export async function createPromoCode(rawCode: string, days: number, maxUses: number): Promise<PromoCode[]> {
+  const code = rawCode.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '')
+  if (!code || code.length < 2) throw new AccountError(422, 'Kod en az 2 karakter olmalı.')
+  if (!Number.isInteger(days) || days < 1 || days > 3650) throw new AccountError(422, 'Gün sayısı 1–3650 arası olmalı.')
+  if (!Number.isInteger(maxUses) || maxUses < 1 || maxUses > 10000) throw new AccountError(422, 'Kullanım limiti 1–10000 arası olmalı.')
+
+  await mutateState((state) => {
+    state.promoCodes ??= {}
+    if (state.promoCodes[code]) throw new AccountError(409, 'Bu kod zaten mevcut.')
+    state.promoCodes[code] = {
+      code,
+      days,
+      maxUses,
+      usedBy: [],
+      createdAt: new Date().toISOString(),
+    }
+  })
+  return listPromoCodes()
+}
+
+export async function deletePromoCode(rawCode: string): Promise<PromoCode[]> {
+  const code = rawCode.trim().toUpperCase()
+  await mutateState((state) => {
+    if (state.promoCodes) delete state.promoCodes[code]
+  })
+  return listPromoCodes()
 }
