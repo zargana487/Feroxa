@@ -86,20 +86,28 @@ function toDevUser(state: StoreState, account: Account): DevUser {
   }
 }
 
-// Kimlik (hesap kimliği veya profil kimliği) ya da kullanıcı adına göre arar.
+// Sıra ID (#1, 1), hesap kimliği veya kullanıcı adına göre arar.
 export async function searchUsers(query: string): Promise<DevUser[]> {
-  const text = query.trim().toLowerCase().replace(/^@/, '')
+  const raw = query.trim()
+  const text = raw.toLowerCase().replace(/^@/, '')
   if (!text) return []
   const state = await readState()
   const found = new Map<string, Account>()
 
-  const byId = lookupAccount(state, query.trim())
+  const numericId = Number(raw.replace(/^#/, ''))
+  if (Number.isInteger(numericId) && numericId > 0) {
+    for (const acc of Object.values(state.accounts)) {
+      if (acc.joinOrder === numericId) found.set(acc.id, acc)
+    }
+  }
+
+  const byId = lookupAccount(state, raw)
   if (byId) found.set(byId.id, byId)
 
   for (const handle of Object.values(state.handles)) {
     const owner = lookupAccount(state, handle.ownerId)
     if (!owner) continue
-    if (handle.profile.id === query.trim() || handle.username === text || handle.username.includes(text)) {
+    if (handle.profile.id === raw || handle.username === text || handle.username.includes(text)) {
       found.set(owner.id, owner)
     }
   }
