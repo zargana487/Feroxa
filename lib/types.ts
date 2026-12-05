@@ -8,6 +8,7 @@ export type BackgroundKind = 'preset' | 'image'
 
 export type Profile = {
   id: string
+  join_order?: number
   username: string
   display_name: string
   bio: string
