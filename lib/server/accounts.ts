@@ -264,4 +264,237 @@ function parseProfileInput(body: unknown, context: ProfileContext): { profile: P
 
   if (avatarUrl && !isImageSource(avatarUrl)) fieldErrors.avatar_url = IMAGE_SOURCE_MESSAGE
 
+  const backgroundIsValid = function checkLength(fieldErrors: FieldErrors, key: string, value: string, max: number): void {
+  if (value.length > max) fieldErrors[key] = `En fazla ${max} karakter kullanabilirsin.`
+}
+
+function isImageSource(value: string): boolean {
+  if (value.startsWith('data:image/')) return value.length <= MAX_DATA_IMAGE_LENGTH
+  return value.length <= URL_MAX_LENGTH && isHttpsUrl(value)
+}
+
+function parseLinks(value: unknown, fieldErrors: FieldErrors): SocialLink[] {
+  if (!Array.isArray(value)) return []
+
+  const links: SocialLink[] = []
+  for (const item of value) {
+    const platform = readField(item, 'platform')
+    const url = readField(item, 'url').trim()
+    if (!url) continue
+
+    if (!getSocialPlatform(platform)) {
+      fieldErrors.links = UNKNOWN_PLATFORM_MESSAGE
+      continue
+    }
+    const normalized = normalizeSocialUrl(platform, url)
+    if (!isHttpsUrl(normalized)) {
+      fieldErrors[`social_${platform}`] = SOCIAL_URL_MESSAGE
+      continue
+    }
+    links.push({ platform: platform as SocialPlatformId, url: normalized })
+  }
+  return links
+}
+
+const ANIMATED_MEDIA_MESSAGE = 'Hareketli GIF / video için aktif Feroxy üyeliği gerekir.'
+
+type ProfileContext = { feroxyActive: boolean; currentAvatar: string | null; currentBackground: string }
+
+function parseProfileInput(body: unknown, context: ProfileContext): { profile: ProfileInput; links: SocialLink[] } {
+  const fieldErrors: FieldErrors = {}
+  const source = readRecord(body, 'profile')
+
+  const displayName = readField(source, 'display_name').trim()
+  const bio = readField(source, 'bio').trim()
+  const location = readField(source, 'location').trim()
+  const overlayText = readField(source, 'overlay_text').trim() || DEFAULT_OVERLAY_TEXT
+  const avatarUrl = readField(source, 'avatar_url').trim()
+  const backgroundKind: BackgroundKind = readField(source, 'background_kind') === 'image' ? 'image' : 'preset'
+  const backgroundValue = readField(source, 'background_value').trim()
+  const songUrl = readField(source, 'song_url').trim()
+  const songTitle = readField(source, 'song_title').trim()
+
+  if (!displayName) fieldErrors.display_name = DISPLAY_NAME_REQUIRED_MESSAGE
+  checkLength(fieldErrors, 'display_name', displayName, DISPLAY_NAME_MAX_LENGTH)
+  checkLength(fieldErrors, 'bio', bio, BIO_MAX_LENGTH)
+  checkLength(fieldErrors, 'location', location, LOCATION_MAX_LENGTH)
+  checkLength(fieldErrors, 'overlay_text', overlayText, OVERLAY_TEXT_MAX_LENGTH)
+  checkLength(fieldErrors, 'song_title', songTitle, SONG_TITLE_MAX_LENGTH)
+
+  if (avatarUrl && !isImageSource(avatarUrl)) fieldErrors.avatar_url = IMAGE_SOURCE_MESSAGE
+
   const backgroundIsValid =
+    backgroundKind === 'image' ? isImageSource(backgroundValue) : isBackgroundPresetId(backgroundValue)
+  if (!backgroundIsValid) {
+    fieldErrors.background_value = backgroundKind === 'image' ? IMAGE_SOURCE_MESSAGE : BACKGROUND_MESSAGE
+  }
+
+  if (!context.feroxyActive) {
+    if (avatarUrl && isAnimatedMedia(avatarUrl) && avatarUrl !== context.currentAvatar) {
+      fieldErrors.avatar_url = ANIMATED_MEDIA_MESSAGE
+    }
+    if (
+      backgroundKind === 'image' &&
+      isAnimatedMedia(backgroundValue) &&
+      backgroundValue !== context.currentBackground
+    ) {
+      fieldErrors.background_value = ANIMATED_MEDIA_MESSAGE
+    }
+  }
+
+  if (songUrl && !isMp3Url(songUrl)) fieldErrors.song_url = SONG_URL_MESSAGE
+
+  const links = parseLinks(readRecord(body, 'links'), fieldErrors)
+
+  if (Object.keys(fieldErrors).length > 0) {
+    throw new AccountError(422, INVALID_FORM_MESSAGE, fieldErrors)
+  }
+
+  return {
+    profile: {
+      display_name: displayName,
+      bio,
+      location,
+      avatar_url: avatarUrl || null,
+      background_kind: backgroundKind,
+      background_value: backgroundValue,
+      overlay_text: overlayText,
+      song_url: songUrl || null,
+      song_title: songUrl && songTitle ? songTitle : null,
+    },
+    links,
+  }
+}
+
+export async function getAccountByToken(token: string): Promise<AccountSnapshot | null> {
+  const state = await readState()
+  const account = findAccountByToken(state, token)
+  return account ? buildAccountSnapshot(state, account) : null
+}
+
+export async function getPublicAccount(username: string, countView: boolean): Promise<AccountSnapshot | null> {
+  if (!countView) {
+    const state = await readState()
+    const handle = lookupHandle(state, username)
+    return handle ? buildPublicSnapshot(state, handle) : null
+  }
+
+  return mutateState((state) => {
+    const handle = lookupHandle(state, username)
+    if (!handle) return null
+    handle.profile = { ...handle.profile, view_count: handle.profile.view_count + 1 }
+    return buildPublicSnapshot(state, handle)
+  })
+}
+
+export async function isUsernameAvailable(username: string): Promise<boolean> {
+  const state = await readState()
+  return lookupHandle(state, username) === undefined
+}
+
+export async function registerAccount(body: unknown): Promise<{ token: string; account: AccountSnapshot }> {
+  const email = readField(body, 'email').trim().toLowerCase()
+  const username = normalizeUsername(readField(body, 'username'))
+  const password = readField(body, 'password')
+  const confirmPassword = readField(body, 'confirmPassword')
+
+  return mutateState((state) => {
+    const fieldErrors: FieldErrors = {}
+
+    const usernameError = validateUsername(username)
+    if (usernameError) fieldErrors.username = usernameError
+    else if (lookupHandle(state, username)) fieldErrors.username = `@${username} zaten alınmış.`
+
+    const emailError = validateEmail(email)
+    if (emailError) fieldErrors.email = emailError
+    else if (findAccountByEmail(state, email)) fieldErrors.email = 'Bu e-posta ile zaten bir hesap var.'
+
+    const passwordError = validatePassword(password)
+    if (passwordError) fieldErrors.password = passwordError
+    if (password !== confirmPassword) fieldErrors.confirmPassword = PASSWORD_MISMATCH_MESSAGE
+
+    if (Object.keys(fieldErrors).length > 0) {
+      throw new AccountError(422, INVALID_FORM_MESSAGE, fieldErrors)
+    }
+
+    const accountId = randomUUID()
+    const passwordSalt = createSalt()
+    const account: Account = {
+      id: accountId,
+      email,
+      passwordHash: hashPassword(password, passwordSalt),
+      passwordSalt,
+      token: createToken(),
+      activeUsername: username,
+      coins: START_COINS,
+      hasBoughtHandle: false,
+      dailyClaimedAt: null,
+      profileRewardClaimed: false,
+      discordRewardClaimed: false,
+      shareClaimedAt: null,
+      transactions: [
+        {
+          id: randomUUID(),
+          amount: START_COINS,
+          label: 'Hoş geldin bonusu',
+          createdAt: new Date().toISOString(),
+        },
+      ],
+      joinOrder: Math.max(0, ...Object.values(state.accounts).map((item) => item.joinOrder ?? 0)) + 1,
+      feroxyStartDate: null,
+      feroxyUntil: null,
+      feroxyPlan: null,
+      manualTier: null,
+      grantedBadges: [],
+      revokedBadges: [],
+      dailyStreak: 0,
+      bestStreak: 0,
+      maxGameWin: 0,
+      friends: [],
+      friendRequests: [],
+      sentRequests: [],
+      processedPayments: [],
+    }
+    state.accounts[accountId] = account
+    state.handles[username] = {
+      username,
+      ownerId: accountId,
+      profile: createDefaultProfile(randomUUID(), username),
+      links: [],
+      listedPrice: null,
+      likes: [],
+    }
+    return { token: account.token, account: buildAccountSnapshot(state, account) }
+  })
+}
+
+export async function loginAccount(body: unknown): Promise<{ token: string; account: AccountSnapshot }> {
+  const email = readField(body, 'email').trim().toLowerCase()
+  const password = readField(body, 'password')
+
+  return mutateState((state) => {
+    const account = findAccountByEmail(state, email)
+    if (!account || !passwordMatches(password, account)) {
+      throw new AccountError(401, INVALID_LOGIN_MESSAGE)
+    }
+
+    account.token = createToken()
+    return { token: account.token, account: buildAccountSnapshot(state, account) }
+  })
+}
+
+export async function updateAccount(token: string, body: unknown): Promise<AccountSnapshot> {
+  return mutateState((state) => {
+    const account = requireAccountByToken(state, token)
+    const handle = findActiveHandle(state, account)
+    const input = parseProfileInput(body, {
+      feroxyActive: accountFeroxy(account).active,
+      currentAvatar: handle.profile.avatar_url,
+      currentBackground: handle.profile.background_value,
+    })
+    handle.profile = { ...handle.profile, ...input.profile }
+    handle.links = input.links
+    return buildAccountSnapshot(state, account)
+  })
+}
+
