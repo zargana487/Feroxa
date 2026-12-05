@@ -1,199 +1,444 @@
-import { randomInt } from 'node:crypto'
-import { DAY_MS, GAMBLER_WIN } from '@/lib/economy'
-import { AccountError, requireAccountByToken } from '@/lib/server/accounts'
-import { mutateState } from '@/lib/server/profile-store'
-import { recordTransaction } from '@/lib/server/wallet'
+import { pbkdf2Sync, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto'
+import { isBackgroundPresetId } from '@/lib/backgrounds'
+import {
+  computeBadges,
+  DAY_MS,
+  isProfileComplete,
+  nextAvailableAt,
+  sharedTodayNextAt,
+  SHORT_HANDLE_MAX_LENGTH,
+  START_COINS,
+} from '@/lib/economy'
+import { computeFeroxyStatus, type FeroxyStatus } from '@/lib/feroxy'
+import { isAnimatedMedia } from '@/lib/media'
+import { createDefaultProfile, DEFAULT_OVERLAY_TEXT } from '@/lib/profile-defaults'
+import { getSocialPlatform, normalizeSocialUrl, type SocialPlatformId } from '@/lib/social-platforms'
+import { lookupHandle, mutateState, readState, type Account, type Handle, type StoreState } from '@/lib/server/profile-store'
+import type { AccountSnapshot, BackgroundKind, BadgeId, Profile, SocialLink, TaskStatus, WalletSnapshot } from '@/lib/types'
+import {
+  BIO_MAX_LENGTH,
+  DISPLAY_NAME_MAX_LENGTH,
+  LOCATION_MAX_LENGTH,
+  OVERLAY_TEXT_MAX_LENGTH,
+  SONG_TITLE_MAX_LENGTH,
+  URL_MAX_LENGTH,
+  isHttpsUrl,
+  isMp3Url,
+  normalizeUsername,
+  validateEmail,
+  validatePassword,
+  validateUsername,
+} from '@/lib/validation'
 
-export const MIN_BET = 10
-export const MAX_BET = 1_000_000
+const MAX_DATA_IMAGE_LENGTH = 700_000
+const PASSWORD_ITERATIONS = 150_000
+const PASSWORD_KEY_LENGTH = 32
+const INVALID_FORM_MESSAGE = 'Bilgileri kontrol et.'
+const INVALID_LOGIN_MESSAGE = 'E-posta veya şifre hatalı.'
+const SESSION_EXPIRED_MESSAGE = 'Oturum bulunamadı. Tekrar giriş yap.'
+const PASSWORD_MISMATCH_MESSAGE = 'Şifreler eşleşmiyor.'
+const DISPLAY_NAME_REQUIRED_MESSAGE = 'Görünen ad boş olamaz.'
+const IMAGE_SOURCE_MESSAGE = 'Geçerli bir https görsel bağlantısı gir veya bir görsel yükle.'
+const BACKGROUND_MESSAGE = 'Bir arka plan seç.'
+const SONG_URL_MESSAGE = 'Doğrudan bir https .mp3 bağlantısı gir.'
+const SOCIAL_URL_MESSAGE = 'Doğrudan bir https bağlantısı gir.'
+const UNKNOWN_PLATFORM_MESSAGE = 'Bilinmeyen bir bağlantı türü var.'
 
-export const SLOT_SYMBOLS = ['🍒', '🍋', '🔔', '⭐', '7️⃣'] as const
-const JACKPOT_SYMBOL = '7️⃣'
-const PLAIN_SYMBOLS = SLOT_SYMBOLS.filter((symbol) => symbol !== JACKPOT_SYMBOL)
+type FieldErrors = Record<string, string>
 
-export type GameResult = {
-  game: 'slot' | 'coinflip' | 'wheel'
-  bet: number
-  multiplier: number
-  payout: number
-  net: number
-  coins: number
-  reels?: string[]
-  outcome?: 'yazi' | 'tura'
-  pick?: 'yazi' | 'tura'
-  wheelPrize?: 'feroxy' | 'coins' | 'empty'
-  wheelLabel?: string
-  won: boolean
-}
+type ProfileInput = Pick<
+  Profile,
+  | 'display_name'
+  | 'bio'
+  | 'location'
+  | 'avatar_url'
+  | 'background_kind'
+  | 'background_value'
+  | 'overlay_text'
+  | 'song_url'
+  | 'song_title'
+>
 
-// Dönüş oranı (RTP) ≈ %95: 10x %2, 3x %12, 1.5x %26 olasılıkla.
-const SLOT_TABLE = [
-  { upTo: 20, multiplier: 10 },
-  { upTo: 20 + 120, multiplier: 3 },
-  { upTo: 20 + 120 + 260, multiplier: 1.5 },
-] as const
+export class AccountError extends Error {
+  readonly status: number
+  readonly fieldErrors?: FieldErrors
 
-function pick<T>(items: readonly T[]): T {
-  return items[randomInt(items.length)]
-}
-
-function shuffle<T>(items: T[]): T[] {
-  const copy = [...items]
-  for (let index = copy.length - 1; index > 0; index -= 1) {
-    const other = randomInt(index + 1)
-    ;[copy[index], copy[other]] = [copy[other], copy[index]]
+  constructor(status: number, message: string, fieldErrors?: FieldErrors) {
+    super(message)
+    this.status = status
+    this.fieldErrors = fieldErrors
   }
-  return copy
 }
 
-function buildReels(multiplier: number): string[] {
-  if (multiplier === 10) return [JACKPOT_SYMBOL, JACKPOT_SYMBOL, JACKPOT_SYMBOL]
-  if (multiplier === 3) {
-    const symbol = pick(PLAIN_SYMBOLS)
-    return [symbol, symbol, symbol]
-  }
-  if (multiplier === 1.5) {
-    const pair = pick(PLAIN_SYMBOLS)
-    const odd = pick(SLOT_SYMBOLS.filter((symbol) => symbol !== pair))
-    return shuffle([pair, pair, odd])
-  }
-  return shuffle([...SLOT_SYMBOLS]).slice(0, 3)
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null
 }
 
-function validateBet(value: number): number {
-  if (!Number.isInteger(value) || value < MIN_BET || value > MAX_BET) {
-    throw new AccountError(
-      422,
-      `Bahis ${MIN_BET.toLocaleString('tr-TR')} ile ${MAX_BET.toLocaleString('tr-TR')} Jeton arasında olmalı.`,
-    )
-  }
-  return value
+function readRecord(source: unknown, key: string): unknown {
+  return isRecord(source) ? source[key] : undefined
 }
 
-export async function playSlot(token: string, betInput: number): Promise<GameResult> {
-  const bet = validateBet(betInput)
-  return mutateState((state) => {
-    const account = requireAccountByToken(state, token)
-    if (account.coins < bet) throw new AccountError(402, 'Yeterli Jeton yok.')
+export function readField(source: unknown, key: string): string {
+  const value = readRecord(source, key)
+  return typeof value === 'string' ? value : ''
+}
 
-    const roll = randomInt(1000)
-    const multiplier = SLOT_TABLE.find((row) => roll < row.upTo)?.multiplier ?? 0
-    const payout = Math.floor(bet * multiplier)
-    const net = payout - bet
+export function createToken(): string {
+  return randomBytes(32).toString('base64url')
+}
 
-    recordTransaction(account, net, multiplier > 0 ? `Slot kazancı (${multiplier}x)` : 'Slot kaybı')
-    if (payout >= GAMBLER_WIN) account.maxGameWin = Math.max(account.maxGameWin ?? 0, payout)
+export function createSalt(): string {
+  return randomBytes(16).toString('base64')
+}
 
-    return {
-      game: 'slot' as const,
-      bet,
-      multiplier,
-      payout,
-      net,
-      coins: account.coins,
-      reels: buildReels(multiplier),
-      won: multiplier > 0,
-    }
+export function hashPassword(password: string, salt: string): string {
+  return pbkdf2Sync(password, salt, PASSWORD_ITERATIONS, PASSWORD_KEY_LENGTH, 'sha256').toString('base64')
+}
+
+function passwordMatches(password: string, account: Account): boolean {
+  const attempt = Buffer.from(hashPassword(password, account.passwordSalt))
+  const stored = Buffer.from(account.passwordHash)
+  return attempt.length === stored.length && timingSafeEqual(attempt, stored)
+}
+
+export function findAccountByEmail(state: StoreState, email: string): Account | undefined {
+  return Object.values(state.accounts).find((account) => account.email === email)
+}
+
+export function findAccountByToken(state: StoreState, token: string): Account | undefined {
+  return Object.values(state.accounts).find((account) => account.token === token)
+}
+
+export function requireAccountByToken(state: StoreState, token: string): Account {
+  const account = findAccountByToken(state, token)
+  if (!account) throw new AccountError(401, SESSION_EXPIRED_MESSAGE)
+  return account
+}
+
+export function findActiveHandle(state: StoreState, account: Account): Handle {
+  const handle = lookupHandle(state, account.activeUsername)
+  if (!handle) throw new Error(`Account ${account.id} has no active handle.`)
+  return handle
+}
+
+export function ownedHandles(state: StoreState, account: Account): Handle[] {
+  return Object.values(state.handles).filter((handle) => handle.ownerId === account.id)
+}
+
+export function accountFeroxy(account: Account, now = Date.now()): FeroxyStatus {
+  return computeFeroxyStatus(
+    {
+      feroxyStartDate: account.feroxyStartDate,
+      feroxyUntil: account.feroxyUntil,
+      manualTier: account.manualTier,
+    },
+    now,
+  )
+}
+
+export function accountBadges(state: StoreState, account: Account): BadgeId[] {
+  const owned = ownedHandles(state, account)
+  return computeBadges({
+    coins: account.coins,
+    joinOrder: account.joinOrder ?? 0,
+    ownedHandleCount: owned.length,
+    ownsShortHandle: owned.some((handle) => handle.username.length <= SHORT_HANDLE_MAX_LENGTH),
+    bestStreak: Math.max(account.bestStreak ?? 0, account.dailyStreak ?? 0),
+    maxGameWin: account.maxGameWin ?? 0,
+    feroxy: accountFeroxy(account),
+    granted: account.grantedBadges ?? [],
+    revoked: account.revokedBadges ?? [],
   })
 }
 
-export async function playCoinFlip(token: string, betInput: number, side: string): Promise<GameResult> {
-  const bet = validateBet(betInput)
-  if (side !== 'yazi' && side !== 'tura') throw new AccountError(422, 'Yazı veya Tura seç.')
+function buildTaskStatus(account: Account, handle: Handle): TaskStatus {
+  return {
+    dailyNextAt: nextAvailableAt(account.dailyClaimedAt, DAY_MS),
+    shareNextAt: sharedTodayNextAt(account.shareClaimedAt),
+    profileComplete: isProfileComplete(handle.profile, handle.links),
+    profileRewardClaimed: account.profileRewardClaimed,
+    discordRewardClaimed: account.discordRewardClaimed,
+  }
+}
+
+export function buildWallet(state: StoreState, account: Account): WalletSnapshot {
+  const handle = findActiveHandle(state, account)
+  return {
+    coins: account.coins,
+    badges: accountBadges(state, account),
+    handles: ownedHandles(state, account).map((owned) => ({
+      username: owned.username,
+      listedPrice: owned.listedPrice,
+      isActive: owned.username === account.activeUsername,
+    })),
+    tasks: buildTaskStatus(account, handle),
+    transactions: account.transactions,
+    feroxy: accountFeroxy(account),
+    dailyStreak: currentStreak(account),
+  }
+}
+
+// Günlük ödül 24 saatte bir alınır; 48 saati aşarsa seri sıfırlanır.
+export function currentStreak(account: Account, now = Date.now()): number {
+  if (!account.dailyClaimedAt) return 0
+  return now - Date.parse(account.dailyClaimedAt) <= 2 * DAY_MS ? (account.dailyStreak ?? 0) : 0
+}
+
+export function buildAccountSnapshot(state: StoreState, account: Account): AccountSnapshot {
+  const handle = findActiveHandle(state, account)
+  return {
+    profile: handle.profile,
+    links: handle.links,
+    badges: accountBadges(state, account),
+    wallet: buildWallet(state, account),
+    feroxyActive: accountFeroxy(account).active,
+  }
+}
+
+function buildPublicSnapshot(state: StoreState, handle: Handle): AccountSnapshot {
+  const owner = Object.values(state.accounts).find((account) => account.id === handle.ownerId)
+  const feroxyActive = owner ? accountFeroxy(owner).active : false
+  return {
+    // Görünüm özellikleri yalnızca aktif Feroxy üyeliği olan sahiplerde herkese gösterilir.
+    profile: feroxyActive ? handle.profile : { ...handle.profile, style: null },
+    links: handle.links,
+    badges: owner ? accountBadges(state, owner) : [],
+    feroxyActive,
+  }
+}
+
+function checkLength(fieldErrors: FieldErrors, key: string, value: string, max: number): void {
+  if (value.length > max) fieldErrors[key] = `En fazla ${max} karakter kullanabilirsin.`
+}
+
+function isImageSource(value: string): boolean {
+  if (value.startsWith('data:image/')) return value.length <= MAX_DATA_IMAGE_LENGTH
+  return value.length <= URL_MAX_LENGTH && isHttpsUrl(value)
+}
+
+function parseLinks(value: unknown, fieldErrors: FieldErrors): SocialLink[] {
+  if (!Array.isArray(value)) return []
+
+  const links: SocialLink[] = []
+  for (const item of value) {
+    const platform = readField(item, 'platform')
+    const url = readField(item, 'url').trim()
+    if (!url) continue
+
+    if (!getSocialPlatform(platform)) {
+      fieldErrors.links = UNKNOWN_PLATFORM_MESSAGE
+      continue
+    }
+    // Jubbio için kullanıcı adı da kabul edilir; bağlantı her zaman https://jubbio.net/... olur.
+    const normalized = normalizeSocialUrl(platform, url)
+    if (!isHttpsUrl(normalized)) {
+      fieldErrors[`social_${platform}`] = SOCIAL_URL_MESSAGE
+      continue
+    }
+    links.push({ platform: platform as SocialPlatformId, url: normalized })
+  }
+  return links
+}
+
+const ANIMATED_MEDIA_MESSAGE = 'Hareketli GIF / video için aktif Feroxy üyeliği gerekir.'
+
+type ProfileContext = { feroxyActive: boolean; currentAvatar: string | null; currentBackground: string }
+
+function parseProfileInput(body: unknown, context: ProfileContext): { profile: ProfileInput; links: SocialLink[] } {
+  const fieldErrors: FieldErrors = {}
+  const source = readRecord(body, 'profile')
+
+  const displayName = readField(source, 'display_name').trim()
+  const bio = readField(source, 'bio').trim()
+  const location = readField(source, 'location').trim()
+  const overlayText = readField(source, 'overlay_text').trim() || DEFAULT_OVERLAY_TEXT
+  const avatarUrl = readField(source, 'avatar_url').trim()
+  const backgroundKind: BackgroundKind = readField(source, 'background_kind') === 'image' ? 'image' : 'preset'
+  const backgroundValue = readField(source, 'background_value').trim()
+  const songUrl = readField(source, 'song_url').trim()
+  const songTitle = readField(source, 'song_title').trim()
+
+  if (!displayName) fieldErrors.display_name = DISPLAY_NAME_REQUIRED_MESSAGE
+  checkLength(fieldErrors, 'display_name', displayName, DISPLAY_NAME_MAX_LENGTH)
+  checkLength(fieldErrors, 'bio', bio, BIO_MAX_LENGTH)
+  checkLength(fieldErrors, 'location', location, LOCATION_MAX_LENGTH)
+  checkLength(fieldErrors, 'overlay_text', overlayText, OVERLAY_TEXT_MAX_LENGTH)
+  checkLength(fieldErrors, 'song_title', songTitle, SONG_TITLE_MAX_LENGTH)
+
+  if (avatarUrl && !isImageSource(avatarUrl)) fieldErrors.avatar_url = IMAGE_SOURCE_MESSAGE
+
+  const backgroundIsValid =
+    backgroundKind === 'image' ? isImageSource(backgroundValue) : isBackgroundPresetId(backgroundValue)
+  if (!backgroundIsValid) {
+    fieldErrors.background_value = backgroundKind === 'image' ? IMAGE_SOURCE_MESSAGE : BACKGROUND_MESSAGE
+  }
+
+  // Daha önce kaydedilmiş hareketli görseller korunur; yeni bir hareketli görsel için Feroxy gerekir.
+  if (!context.feroxyActive) {
+    if (avatarUrl && isAnimatedMedia(avatarUrl) && avatarUrl !== context.currentAvatar) {
+      fieldErrors.avatar_url = ANIMATED_MEDIA_MESSAGE
+    }
+    if (
+      backgroundKind === 'image' &&
+      isAnimatedMedia(backgroundValue) &&
+      backgroundValue !== context.currentBackground
+    ) {
+      fieldErrors.background_value = ANIMATED_MEDIA_MESSAGE
+    }
+  }
+
+  if (songUrl && !isMp3Url(songUrl)) fieldErrors.song_url = SONG_URL_MESSAGE
+
+  const links = parseLinks(readRecord(body, 'links'), fieldErrors)
+
+  if (Object.keys(fieldErrors).length > 0) {
+    throw new AccountError(422, INVALID_FORM_MESSAGE, fieldErrors)
+  }
+
+  return {
+    profile: {
+      display_name: displayName,
+      bio,
+      location,
+      avatar_url: avatarUrl || null,
+      background_kind: backgroundKind,
+      background_value: backgroundValue,
+      overlay_text: overlayText,
+      song_url: songUrl || null,
+      song_title: songUrl && songTitle ? songTitle : null,
+    },
+    links,
+  }
+}
+
+export async function getAccountByToken(token: string): Promise<AccountSnapshot | null> {
+  const state = await readState()
+  const account = findAccountByToken(state, token)
+  return account ? buildAccountSnapshot(state, account) : null
+}
+
+export async function getPublicAccount(username: string, countView: boolean): Promise<AccountSnapshot | null> {
+  if (!countView) {
+    const state = await readState()
+    const handle = lookupHandle(state, username)
+    return handle ? buildPublicSnapshot(state, handle) : null
+  }
 
   return mutateState((state) => {
-    const account = requireAccountByToken(state, token)
-    if (account.coins < bet) throw new AccountError(402, 'Yeterli Jeton yok.')
-
-    const outcome: 'yazi' | 'tura' = randomInt(2) === 0 ? 'yazi' : 'tura'
-    const won = outcome === side
-    const payout = won ? bet * 2 : 0
-    const net = payout - bet
-
-    recordTransaction(account, net, won ? 'Yazı / Tura kazancı (2x)' : 'Yazı / Tura kaybı')
-    if (payout >= GAMBLER_WIN) account.maxGameWin = Math.max(account.maxGameWin ?? 0, payout)
-
-    return {
-      game: 'coinflip' as const,
-      bet,
-      multiplier: won ? 2 : 0,
-      payout,
-      net,
-      coins: account.coins,
-      outcome,
-      pick: side,
-      won,
-    }
+    const handle = lookupHandle(state, username)
+    if (!handle) return null
+    handle.profile = { ...handle.profile, view_count: handle.profile.view_count + 1 }
+    return buildPublicSnapshot(state, handle)
   })
 }
 
-export async function playWheel(token: string): Promise<GameResult> {
+export async function isUsernameAvailable(username: string): Promise<boolean> {
+  const state = await readState()
+  return lookupHandle(state, username) === undefined
+}
+
+export async function registerAccount(body: unknown): Promise<{ token: string; account: AccountSnapshot }> {
+  const email = readField(body, 'email').trim().toLowerCase()
+  const username = normalizeUsername(readField(body, 'username'))
+  const password = readField(body, 'password')
+  const confirmPassword = readField(body, 'confirmPassword')
+
   return mutateState((state) => {
-    const account = requireAccountByToken(state, token) as typeof account & { wheelClaimedAt?: string | null }
-    const now = Date.now()
+    const fieldErrors: FieldErrors = {}
 
-    if (account.wheelClaimedAt) {
-      const elapsed = now - Date.parse(account.wheelClaimedAt)
-      if (elapsed < DAY_MS) {
-        const remainingMs = DAY_MS - elapsed
-        const hours = Math.floor(remainingMs / (1000 * 60 * 60))
-        const minutes = Math.ceil((remainingMs % (1000 * 60 * 60)) / (1000 * 60))
-        throw new AccountError(429, `Günlük çark hakkını kullandın. ${hours} saat ${minutes} dakika sonra tekrar çevirebilirsin.`)
-      }
+    const usernameError = validateUsername(username)
+    if (usernameError) fieldErrors.username = usernameError
+    else if (lookupHandle(state, username)) fieldErrors.username = `@${username} zaten alınmış.`
+
+    const emailError = validateEmail(email)
+    if (emailError) fieldErrors.email = emailError
+    else if (findAccountByEmail(state, email)) fieldErrors.email = 'Bu e-posta ile zaten bir hesap var.'
+
+    const passwordError = validatePassword(password)
+    if (passwordError) fieldErrors.password = passwordError
+    if (password !== confirmPassword) fieldErrors.confirmPassword = PASSWORD_MISMATCH_MESSAGE
+
+    if (Object.keys(fieldErrors).length > 0) {
+      throw new AccountError(422, INVALID_FORM_MESSAGE, fieldErrors)
     }
 
-    account.wheelClaimedAt = new Date(now).toISOString()
+    const accountId = randomUUID()
+    const passwordSalt = createSalt()
+    const account: Account = {
+      id: accountId,
+      email,
+      passwordHash: hashPassword(password, passwordSalt),
+      passwordSalt,
+      token: createToken(),
+      activeUsername: username,
+      coins: START_COINS,
+      hasBoughtHandle: false,
+      dailyClaimedAt: null,
+      profileRewardClaimed: false,
+      discordRewardClaimed: false,
+      shareClaimedAt: null,
+      transactions: [
+        {
+          id: randomUUID(),
+          amount: START_COINS,
+          label: 'Hoş geldin bonusu',
+          createdAt: new Date().toISOString(),
+        },
+      ],
+      joinOrder: Math.max(0, ...Object.values(state.accounts).map((item) => item.joinOrder ?? 0)) + 1,
+      feroxyStartDate: null,
+      feroxyUntil: null,
+      feroxyPlan: null,
+      manualTier: null,
+      grantedBadges: [],
+      revokedBadges: [],
+      dailyStreak: 0,
+      bestStreak: 0,
+      maxGameWin: 0,
+      friends: [],
+      friendRequests: [],
+      sentRequests: [],
+      processedPayments: [],
+    }
+    state.accounts[accountId] = account
+    state.handles[username] = {
+      username,
+      ownerId: accountId,
+      profile: createDefaultProfile(randomUUID(), username),
+      links: [],
+      listedPrice: null,
+      likes: [],
+    }
+    return { token: account.token, account: buildAccountSnapshot(state, account) }
+  })
+}
 
-    // 1000 üzerinden zar atılır: 0 -> %0.1 (3 Günlük Feroxy), 1..299 -> %29.9 (100k Jeton), 300..999 -> %70 (Boş)
-    const roll = randomInt(1000)
+export async function loginAccount(body: unknown): Promise<{ token: string; account: AccountSnapshot }> {
+  const email = readField(body, 'email').trim().toLowerCase()
+  const password = readField(body, 'password')
 
-    if (roll === 0) {
-      const currentUntil = account.feroxyUntil ? Date.parse(account.feroxyUntil) : 0
-      const baseTime = currentUntil > now ? currentUntil : now
-      account.feroxyStartDate = account.feroxyStartDate ?? new Date(now).toISOString()
-      account.feroxyUntil = new Date(baseTime + 3 * DAY_MS).toISOString()
-
-      return {
-        game: 'wheel' as const,
-        bet: 0,
-        multiplier: 1,
-        payout: 0,
-        net: 0,
-        coins: account.coins,
-        wheelPrize: 'feroxy',
-        wheelLabel: '3 Günlük Feroxy',
-        won: true,
-      }
+  return mutateState((state) => {
+    const account = findAccountByEmail(state, email)
+    if (!account || !passwordMatches(password, account)) {
+      throw new AccountError(401, INVALID_LOGIN_MESSAGE)
     }
 
-    if (roll < 300) {
-      const prizeCoins = 100_000
-      recordTransaction(account, prizeCoins, 'Günlük Çark kazancı (100.000 Jeton)')
-      if (prizeCoins >= GAMBLER_WIN) account.maxGameWin = Math.max(account.maxGameWin ?? 0, prizeCoins)
+    account.token = createToken()
+    return { token: account.token, account: buildAccountSnapshot(state, account) }
+  })
+}
 
-      return {
-        game: 'wheel' as const,
-        bet: 0,
-        multiplier: 1,
-        payout: prizeCoins,
-        net: prizeCoins,
-        coins: account.coins,
-        wheelPrize: 'coins',
-        wheelLabel: '100.000 Jeton',
-        won: true,
-      }
-    }
-
-    return {
-      game: 'wheel' as const,
-      bet: 0,
-      multiplier: 0,
-      payout: 0,
-      net: 0,
-      coins: account.coins,
-      wheelPrize: 'empty',
-      wheelLabel: 'Boş',
-      won: false,
-    }
+export async function updateAccount(token: string, body: unknown): Promise<AccountSnapshot> {
+  return mutateState((state) => {
+    const account = requireAccountByToken(state, token)
+    const handle = findActiveHandle(state, account)
+    const input = parseProfileInput(body, {
+      feroxyActive: accountFeroxy(account).active,
+      currentAvatar: handle.profile.avatar_url,
+      currentBackground: handle.profile.background_value,
+    })
+    handle.profile = { ...handle.profile, ...input.profile }
+    handle.links = input.links
+    return buildAccountSnapshot(state, account)
   })
 }
