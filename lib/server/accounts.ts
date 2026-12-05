@@ -178,7 +178,6 @@ export function buildWallet(state: StoreState, account: Account): WalletSnapshot
   }
 }
 
-// Günlük ödül 24 saatte bir alınır; 48 saati aşarsa seri sıfırlanır.
 export function currentStreak(account: Account, now = Date.now()): number {
   if (!account.dailyClaimedAt) return 0
   return now - Date.parse(account.dailyClaimedAt) <= 2 * DAY_MS ? (account.dailyStreak ?? 0) : 0
@@ -199,7 +198,6 @@ function buildPublicSnapshot(state: StoreState, handle: Handle): AccountSnapshot
   const owner = Object.values(state.accounts).find((account) => account.id === handle.ownerId)
   const feroxyActive = owner ? accountFeroxy(owner).active : false
   return {
-    // Görünüm özellikleri yalnızca aktif Feroxy üyeliği olan sahiplerde herkese gösterilir.
     profile: feroxyActive ? handle.profile : { ...handle.profile, style: null },
     links: handle.links,
     badges: owner ? accountBadges(state, owner) : [],
@@ -229,7 +227,6 @@ function parseLinks(value: unknown, fieldErrors: FieldErrors): SocialLink[] {
       fieldErrors.links = UNKNOWN_PLATFORM_MESSAGE
       continue
     }
-    // Jubbio için kullanıcı adı da kabul edilir; bağlantı her zaman https://jubbio.net/... olur.
     const normalized = normalizeSocialUrl(platform, url)
     if (!isHttpsUrl(normalized)) {
       fieldErrors[`social_${platform}`] = SOCIAL_URL_MESSAGE
@@ -268,177 +265,3 @@ function parseProfileInput(body: unknown, context: ProfileContext): { profile: P
   if (avatarUrl && !isImageSource(avatarUrl)) fieldErrors.avatar_url = IMAGE_SOURCE_MESSAGE
 
   const backgroundIsValid =
-    backgroundKind === 'image' ? isImageSource(backgroundValue) : isBackgroundPresetId(backgroundValue)
-  if (!backgroundIsValid) {
-    fieldErrors.background_value = backgroundKind === 'image' ? IMAGE_SOURCE_MESSAGE : BACKGROUND_MESSAGE
-  }
-
-  // Daha önce kaydedilmiş hareketli görseller korunur; yeni bir hareketli görsel için Feroxy gerekir.
-  if (!context.feroxyActive) {
-    if (avatarUrl && isAnimatedMedia(avatarUrl) && avatarUrl !== context.currentAvatar) {
-      fieldErrors.avatar_url = ANIMATED_MEDIA_MESSAGE
-    }
-    if (
-      backgroundKind === 'image' &&
-      isAnimatedMedia(backgroundValue) &&
-      backgroundValue !== context.currentBackground
-    ) {
-      fieldErrors.background_value = ANIMATED_MEDIA_MESSAGE
-    }
-  }
-
-  if (songUrl && !isMp3Url(songUrl)) fieldErrors.song_url = SONG_URL_MESSAGE
-
-  const links = parseLinks(readRecord(body, 'links'), fieldErrors)
-
-  if (Object.keys(fieldErrors).length > 0) {
-    throw new AccountError(422, INVALID_FORM_MESSAGE, fieldErrors)
-  }
-
-  return {
-    profile: {
-      display_name: displayName,
-      bio,
-      location,
-      avatar_url: avatarUrl || null,
-      background_kind: backgroundKind,
-      background_value: backgroundValue,
-      overlay_text: overlayText,
-      song_url: songUrl || null,
-      song_title: songUrl && songTitle ? songTitle : null,
-    },
-    links,
-  }
-}
-
-export async function getAccountByToken(token: string): Promise<AccountSnapshot | null> {
-  const state = await readState()
-  const account = findAccountByToken(state, token)
-  return account ? buildAccountSnapshot(state, account) : null
-}
-
-export async function getPublicAccount(username: string, countView: boolean): Promise<AccountSnapshot | null> {
-  if (!countView) {
-    const state = await readState()
-    const handle = lookupHandle(state, username)
-    return handle ? buildPublicSnapshot(state, handle) : null
-  }
-
-  return mutateState((state) => {
-    const handle = lookupHandle(state, username)
-    if (!handle) return null
-    handle.profile = { ...handle.profile, view_count: handle.profile.view_count + 1 }
-    return buildPublicSnapshot(state, handle)
-  })
-}
-
-export async function isUsernameAvailable(username: string): Promise<boolean> {
-  const state = await readState()
-  return lookupHandle(state, username) === undefined
-}
-
-export async function registerAccount(body: unknown): Promise<{ token: string; account: AccountSnapshot }> {
-  const email = readField(body, 'email').trim().toLowerCase()
-  const username = normalizeUsername(readField(body, 'username'))
-  const password = readField(body, 'password')
-  const confirmPassword = readField(body, 'confirmPassword')
-
-  return mutateState((state) => {
-    const fieldErrors: FieldErrors = {}
-
-    const usernameError = validateUsername(username)
-    if (usernameError) fieldErrors.username = usernameError
-    else if (lookupHandle(state, username)) fieldErrors.username = `@${username} zaten alınmış.`
-
-    const emailError = validateEmail(email)
-    if (emailError) fieldErrors.email = emailError
-    else if (findAccountByEmail(state, email)) fieldErrors.email = 'Bu e-posta ile zaten bir hesap var.'
-
-    const passwordError = validatePassword(password)
-    if (passwordError) fieldErrors.password = passwordError
-    if (password !== confirmPassword) fieldErrors.confirmPassword = PASSWORD_MISMATCH_MESSAGE
-
-    if (Object.keys(fieldErrors).length > 0) {
-      throw new AccountError(422, INVALID_FORM_MESSAGE, fieldErrors)
-    }
-
-    const accountId = randomUUID()
-    const passwordSalt = createSalt()
-    const account: Account = {
-      id: accountId,
-      email,
-      passwordHash: hashPassword(password, passwordSalt),
-      passwordSalt,
-      token: createToken(),
-      activeUsername: username,
-      coins: START_COINS,
-      hasBoughtHandle: false,
-      dailyClaimedAt: null,
-      profileRewardClaimed: false,
-      discordRewardClaimed: false,
-      shareClaimedAt: null,
-      transactions: [
-        {
-          id: randomUUID(),
-          amount: START_COINS,
-          label: 'Hoş geldin bonusu',
-          createdAt: new Date().toISOString(),
-        },
-      ],
-      joinOrder: Math.max(0, ...Object.values(state.accounts).map((item) => item.joinOrder ?? 0)) + 1,
-      feroxyStartDate: null,
-      feroxyUntil: null,
-      feroxyPlan: null,
-      manualTier: null,
-      grantedBadges: [],
-      revokedBadges: [],
-      dailyStreak: 0,
-      bestStreak: 0,
-      maxGameWin: 0,
-      friends: [],
-      friendRequests: [],
-      sentRequests: [],
-      processedPayments: [],
-    }
-    state.accounts[accountId] = account
-    state.handles[username] = {
-      username,
-      ownerId: accountId,
-      profile: createDefaultProfile(randomUUID(), username),
-      links: [],
-      listedPrice: null,
-      likes: [],
-    }
-    return { token: account.token, account: buildAccountSnapshot(state, account) }
-  })
-}
-
-export async function loginAccount(body: unknown): Promise<{ token: string; account: AccountSnapshot }> {
-  const email = readField(body, 'email').trim().toLowerCase()
-  const password = readField(body, 'password')
-
-  return mutateState((state) => {
-    const account = findAccountByEmail(state, email)
-    if (!account || !passwordMatches(password, account)) {
-      throw new AccountError(401, INVALID_LOGIN_MESSAGE)
-    }
-
-    account.token = createToken()
-    return { token: account.token, account: buildAccountSnapshot(state, account) }
-  })
-}
-
-export async function updateAccount(token: string, body: unknown): Promise<AccountSnapshot> {
-  return mutateState((state) => {
-    const account = requireAccountByToken(state, token)
-    const handle = findActiveHandle(state, account)
-    const input = parseProfileInput(body, {
-      feroxyActive: accountFeroxy(account).active,
-      currentAvatar: handle.profile.avatar_url,
-      currentBackground: handle.profile.background_value,
-    })
-    handle.profile = { ...handle.profile, ...input.profile }
-    handle.links = input.links
-    return buildAccountSnapshot(state, account)
-  })
-}
