@@ -4,11 +4,11 @@ import { fixJubbioUrl } from '@/lib/jubbio'
 import type { BadgeId, Profile, SocialLink, WalletSnapshot } from '@/lib/types'
 
 export const DAY_MS = 24 * 60 * 60 * 1000
-export const START_COINS = 250
-export const DAILY_REWARD = 150
-export const PROFILE_REWARD = 500
-export const DISCORD_REWARD = 1_000
-export const SHARE_REWARD = 30
+export const START_COINS = 2_500
+export const DAILY_REWARD = 1_500
+export const PROFILE_REWARD = 5_000
+export const DISCORD_REWARD = 10_000
+export const SHARE_REWARD = 500
 export const MIN_LISTING_PRICE = 5_000
 // 2 karakterlik nadir isimler için alt fiyat sınırı (değerleri 250K–500K+ Jeton).
 export const RARE_HANDLE_MIN_PRICE = 250_000
