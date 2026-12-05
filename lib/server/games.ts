@@ -1,5 +1,5 @@
 import { randomInt } from 'node:crypto'
-import { GAMBLER_WIN } from '@/lib/economy'
+import { DAY_MS, GAMBLER_WIN } from '@/lib/economy'
 import { AccountError, requireAccountByToken } from '@/lib/server/accounts'
 import { mutateState } from '@/lib/server/profile-store'
 import { recordTransaction } from '@/lib/server/wallet'
@@ -12,7 +12,7 @@ const JACKPOT_SYMBOL = '7️⃣'
 const PLAIN_SYMBOLS = SLOT_SYMBOLS.filter((symbol) => symbol !== JACKPOT_SYMBOL)
 
 export type GameResult = {
-  game: 'slot' | 'coinflip'
+  game: 'slot' | 'coinflip' | 'wheel'
   bet: number
   multiplier: number
   payout: number
@@ -21,10 +21,11 @@ export type GameResult = {
   reels?: string[]
   outcome?: 'yazi' | 'tura'
   pick?: 'yazi' | 'tura'
+  wheelPrize?: 'feroxy' | 'coins' | 'empty'
+  wheelLabel?: string
   won: boolean
 }
 
-// Dönüş oranı (RTP) ≈ %95: 10x %2, 3x %12, 1.5x %26 olasılıkla.
 const SLOT_TABLE = [
   { upTo: 20, multiplier: 10 },
   { upTo: 20 + 120, multiplier: 3 },
@@ -55,7 +56,6 @@ function buildReels(multiplier: number): string[] {
     const odd = pick(SLOT_SYMBOLS.filter((symbol) => symbol !== pair))
     return shuffle([pair, pair, odd])
   }
-  // Kayıp: üç farklı sembol (hiçbir eşleşme görünmez).
   return shuffle([...SLOT_SYMBOLS]).slice(0, 3)
 }
 
@@ -122,6 +122,76 @@ export async function playCoinFlip(token: string, betInput: number, side: string
       outcome,
       pick: side,
       won,
+    }
+  })
+}
+
+export async function playWheel(token: string): Promise<GameResult> {
+  return mutateState((state) => {
+    const account = requireAccountByToken(state, token) as typeof account & { wheelClaimedAt?: string | null }
+    const now = Date.now()
+
+    if (account.wheelClaimedAt) {
+      const elapsed = now - Date.parse(account.wheelClaimedAt)
+      if (elapsed < DAY_MS) {
+        const remainingMs = DAY_MS - elapsed
+        const hours = Math.floor(remainingMs / (1000 * 60 * 60))
+        const minutes = Math.ceil((remainingMs % (1000 * 60 * 60)) / (1000 * 60))
+        throw new AccountError(429, `Günlük çark hakkını kullandın. ${hours} saat ${minutes} dakika sonra tekrar çevirebilirsin.`)
+      }
+    }
+
+    account.wheelClaimedAt = new Date(now).toISOString()
+
+    const roll = randomInt(1000)
+
+    if (roll === 0) {
+      const currentUntil = account.feroxyUntil ? Date.parse(account.feroxyUntil) : 0
+      const baseTime = currentUntil > now ? currentUntil : now
+      account.feroxyStartDate = account.feroxyStartDate ?? new Date(now).toISOString()
+      account.feroxyUntil = new Date(baseTime + 3 * DAY_MS).toISOString()
+
+      return {
+        game: 'wheel' as const,
+        bet: 0,
+        multiplier: 1,
+        payout: 0,
+        net: 0,
+        coins: account.coins,
+        wheelPrize: 'feroxy',
+        wheelLabel: '3 Günlük Feroxy',
+        won: true,
+      }
+    }
+
+    if (roll < 300) {
+      const prizeCoins = 100_000
+      recordTransaction(account, prizeCoins, 'Günlük Çark kazancı (100.000 Jeton)')
+      if (prizeCoins >= GAMBLER_WIN) account.maxGameWin = Math.max(account.maxGameWin ?? 0, prizeCoins)
+
+      return {
+        game: 'wheel' as const,
+        bet: 0,
+        multiplier: 1,
+        payout: prizeCoins,
+        net: prizeCoins,
+        coins: account.coins,
+        wheelPrize: 'coins',
+        wheelLabel: '100.000 Jeton',
+        won: true,
+      }
+    }
+
+    return {
+      game: 'wheel' as const,
+      bet: 0,
+      multiplier: 0,
+      payout: 0,
+      net: 0,
+      coins: account.coins,
+      wheelPrize: 'empty',
+      wheelLabel: 'Boş',
+      won: false,
     }
   })
 }
