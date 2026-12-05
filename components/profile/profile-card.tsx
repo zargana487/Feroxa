@@ -34,6 +34,7 @@ export function ProfileCard({ profile, links, viewCount, badges = [], style = nu
     ...(style?.glow ? ({ '--glow': style.glowColor, color: '#ffffff' } as CSSProperties) : {}),
   }
   const frameStyle = style?.frame ? ({ '--frame': style.frameColor } as CSSProperties) : undefined
+  const displayId = profile.username === '00' ? 1 : profile.join_order
 
   return (
     <div className={cn('w-full min-w-0 max-w-md rounded-3xl', style?.frame && 'feroxy-frame')} style={frameStyle}>
@@ -74,7 +75,14 @@ export function ProfileCard({ profile, links, viewCount, badges = [], style = nu
           >
             {profile.display_name}
           </h1>
-          <p className="break-all text-sm text-muted-foreground">@{profile.username}</p>
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            <p className="break-all text-sm text-muted-foreground">@{profile.username}</p>
+            {typeof displayId === 'number' && displayId > 0 && (
+              <span className="inline-flex items-center rounded-md border border-border/80 bg-secondary/70 px-2 py-0.5 font-mono text-xs font-medium text-foreground">
+                ID #{displayId}
+              </span>
+            )}
+          </div>
         </div>
 
         <BadgeChips badges={badges} iconsOnly className="justify-center" />
