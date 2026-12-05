@@ -2,12 +2,15 @@ import { NextResponse, type NextRequest } from 'next/server'
 import { readField } from '@/lib/server/accounts'
 import {
   assertDevAccess,
+  createPromoCode,
+  deletePromoCode,
   devChangeCoins,
   devGrantFeroxy,
   devRevokeFeroxy,
   devSetBadge,
   devSetTier,
   listPaymentRequests,
+  listPromoCodes,
   resolvePaymentRequest,
   searchUsers,
 } from '@/lib/server/dev'
@@ -48,6 +51,14 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({
           requests: await resolvePaymentRequest(readField(body, 'requestId'), readField(body, 'decision') === 'approve'),
         })
+      case 'promos':
+        return NextResponse.json({ promos: await listPromoCodes() })
+      case 'create_promo':
+        return NextResponse.json({
+          promos: await createPromoCode(readField(body, 'code'), readNumber(body, 'days'), readNumber(body, 'maxUses')),
+        })
+      case 'delete_promo':
+        return NextResponse.json({ promos: await deletePromoCode(readField(body, 'code')) })
       default:
         return NextResponse.json({ error: 'Geçersiz işlem.' }, { status: 400 })
     }
