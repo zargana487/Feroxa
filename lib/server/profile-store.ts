@@ -18,7 +18,6 @@ export type Account = {
   discordRewardClaimed: boolean
   shareClaimedAt: string | null
   transactions: WalletTransaction[]
-  // --- Sonradan eklenen alanlar: eski kayıtlarda yoktur, okunurken varsayılanlarla doldurulur. ---
   joinOrder?: number
   feroxyStartDate?: string | null
   feroxyUntil?: string | null
@@ -33,6 +32,8 @@ export type Account = {
   friendRequests?: string[]
   sentRequests?: string[]
   processedPayments?: string[]
+  wheelSpunAt?: string | null
+  redeemedPromos?: string[]
 }
 
 export type Handle = {
@@ -41,7 +42,6 @@ export type Handle = {
   profile: Profile
   links: SocialLink[]
   listedPrice: number | null
-  // Beğenen hesap kimlikleri (hesap başına 1 beğeni).
   likes?: string[]
 }
 
@@ -56,10 +56,19 @@ export type PaymentRequest = {
   status: 'pending' | 'approved' | 'rejected'
 }
 
+export type PromoCode = {
+  code: string
+  days: number
+  maxUses: number
+  usedBy: string[]
+  createdAt: string
+}
+
 export type StoreState = {
   accounts: Record<string, Account>
   handles: Record<string, Handle>
   paymentRequests?: PaymentRequest[]
+  promoCodes?: Record<string, PromoCode>
 }
 
 type LegacyEntry = [
@@ -67,10 +76,8 @@ type LegacyEntry = [
   { profile: Profile; links: SocialLink[]; email: string; passwordHash: string; passwordSalt: string; token: string },
 ]
 
-// Versioned storage keys. Names are never reused for a different shape: a breaking change adds a v2 key and migrates.
 export const USERS_KEY = 'feroxabot_v1_users'
 export const MARKET_KEY = 'feroxabot_v1_market'
-// Key used by the first release; still read so existing accounts survive the rename.
 const LEGACY_STATE_KEY = 'feroxabot:v1:state'
 const DATA_FILE = path.join(process.cwd(), '.data', 'profiles.json')
 const REDIS = process.env.KV_REST_API_URL && process.env.KV_REST_API_TOKEN
@@ -80,14 +87,13 @@ const REDIS = process.env.KV_REST_API_URL && process.env.KV_REST_API_TOKEN
 const globalForStore = globalThis as typeof globalThis & { feroxaFileState?: StoreState }
 
 function emptyState(): StoreState {
-  return { accounts: {}, handles: {} }
+  return { accounts: {}, handles: {}, promoCodes: {} }
 }
 
 function isStoreState(value: unknown): value is StoreState {
   return typeof value === 'object' && value !== null && 'accounts' in value && 'handles' in value
 }
 
-// Eski kayıtlara yeni alanları ekler. Mevcut hiçbir veri silinmez veya değiştirilmez.
 function normalizeState(state: StoreState): StoreState {
   let order = 0
   for (const account of Object.values(state.accounts)) {
@@ -106,15 +112,17 @@ function normalizeState(state: StoreState): StoreState {
     account.friendRequests ??= []
     account.sentRequests ??= []
     account.processedPayments ??= []
+    account.wheelSpunAt ??= null
+    account.redeemedPromos ??= []
   }
   for (const handle of Object.values(state.handles)) {
     handle.likes ??= []
   }
   state.paymentRequests ??= []
+  state.promoCodes ??= {}
   return state
 }
 
-// Accounts saved by the first storage version are a list of [username, record] pairs.
 function migrateLegacy(entries: LegacyEntry[]): StoreState {
   const state = emptyState()
   for (const [, record] of entries) {
@@ -145,7 +153,6 @@ function migrateLegacy(entries: LegacyEntry[]): StoreState {
   return state
 }
 
-// Unrecognized data throws instead of returning an empty state, so a bad read can never overwrite saved accounts.
 function parseState(raw: unknown): StoreState {
   const value = typeof raw === 'string' ? (JSON.parse(raw) as unknown) : raw
   if (Array.isArray(value)) return normalizeState(migrateLegacy(value as LegacyEntry[]))
@@ -173,12 +180,10 @@ async function readStoredState(): Promise<StoreState> {
   const stored = await REDIS.get<unknown>(USERS_KEY)
   if (stored != null) return parseState(stored)
 
-  // First read after the key rename: carry the old state over instead of starting empty.
   const legacy = await REDIS.get<unknown>(LEGACY_STATE_KEY)
   return legacy == null ? emptyState() : parseState(legacy)
 }
 
-// The market index is derived from handles; it is mirrored under its own key so listings can be read or exported separately.
 function buildMarketIndex(state: StoreState): { username: string; price: number; ownerId: string }[] {
   return Object.values(state.handles).flatMap((handle) =>
     handle.listedPrice === null ? [] : [{ username: handle.username, price: handle.listedPrice, ownerId: handle.ownerId }],
@@ -207,8 +212,6 @@ export async function readState(): Promise<StoreState> {
   return readStoredState()
 }
 
-// Each mutator runs against the latest state and is saved only if it returns without throwing.
-// Aynı sunucu örneğindeki eşzamanlı yazmalar sıraya girer; böylece iki istek birbirinin değişikliğini ezmez.
 let mutationQueue: Promise<unknown> = Promise.resolve()
 
 export async function mutateState<T>(mutator: (state: StoreState) => T): Promise<T> {
