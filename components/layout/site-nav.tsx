@@ -13,6 +13,7 @@ const LINKS = [
   { href: '/kesfet', label: 'Keşfet' },
   { href: '/gorevler', label: 'Görevler' },
   { href: '/oyunlar', label: 'Oyunlar' },
+  { href: '/dev-panel', label: 'Badge' },
 ] as const
 
 export function SiteNav() {
