@@ -5,6 +5,7 @@ import Link from 'next/link'
 import useSWR from 'swr'
 import { Coins, Dices, Loader2 } from 'lucide-react'
 import { SpinWheel } from '@/components/games/spin-wheel'
+import { FeroxaCoinMarket } from '@/components/FeroxaCoinMarket'
 import { fetchWallet } from '@/lib/economy-client'
 import { playGame, type GameResult } from '@/lib/feroxy-client'
 import { cn } from '@/lib/utils'
@@ -13,7 +14,7 @@ const MIN_BET = 10
 const MAX_BET = 1_000_000
 const SYMBOLS = ['🍒', '🍋', '🔔', '⭐', '7️⃣']
 
-type GameId = 'slot' | 'coinflip' | 'wheel'
+type GameId = 'slot' | 'coinflip' | 'wheel' | 'fc'
 
 function randomSymbol(): string {
   return SYMBOLS[Math.floor(Math.random() * SYMBOLS.length)]
@@ -39,7 +40,7 @@ export function GamesBoard() {
           Oyunlar
         </h1>
         <p className="text-sm text-muted-foreground">
-          Site Jetonunla oyna veya 24 saatte bir ücretsiz Günlük Çarkı çevir. Sonuçlar sunucuda belirlenir.
+          Site Jetonunla oyna, FeroxaCoin al-sat yap veya 24 saatte bir ücretsiz Günlük Çarkı çevir.
         </p>
       </header>
 
@@ -64,6 +65,7 @@ export function GamesBoard() {
                   { id: 'slot', label: 'Slot Makinesi' },
                   { id: 'coinflip', label: 'Yazı / Tura' },
                   { id: 'wheel', label: 'Günlük Çark' },
+                  { id: 'fc', label: 'FeroxaCoin (FC)' },
                 ] as const
               ).map((item) => (
                 <button
@@ -83,7 +85,7 @@ export function GamesBoard() {
             </div>
           </div>
 
-          {game !== 'wheel' && (
+          {game !== 'wheel' && game !== 'fc' && (
             <div className="flex flex-col gap-2 rounded-2xl border border-border bg-card p-4">
               <label htmlFor="bet" className="text-sm font-medium">
                 Bahis (Jeton)
@@ -128,6 +130,14 @@ export function GamesBoard() {
           {game === 'slot' && <SlotMachine bet={betValue} canPlay={betValid} onDone={() => void mutate()} />}
           {game === 'coinflip' && <CoinFlip bet={betValue} canPlay={betValid} onDone={() => void mutate()} />}
           {game === 'wheel' && <SpinWheel onDone={() => void mutate()} />}
+          {game === 'fc' && (
+            <FeroxaCoinMarket
+              jeton={coins}
+              onJetonGuncelle={(yeniJeton) => {
+                void mutate({ ...wallet, coins: yeniJeton }, false)
+              }}
+            />
+          )}
         </>
       )}
     </>
