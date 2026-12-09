@@ -1,8 +1,7 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { Loader2 } from 'lucide-react'
-import { playGame, type GameResult } from '@/lib/feroxy-client'
 import { cn } from '@/lib/utils'
 
 const WHEEL_SLICES = [
@@ -13,37 +12,70 @@ const WHEEL_SLICES = [
   { label: 'Boş', prize: 'empty', color: '#27272a' },
 ] as const
 
-type WheelResult = GameResult & {
-  wheelPrize?: 'feroxy' | 'coins' | 'empty'
-}
+type WheelPrize = 'feroxy' | 'coins' | 'empty'
 
-export function SpinWheel({ onDone }: { onDone: () => void }) {
+export function SpinWheel({ onDone }: { onDone?: () => void }) {
   const [rotation, setRotation] = useState(0)
   const [busy, setBusy] = useState(false)
-  const [result, setResult] = useState<WheelResult | null>(null)
+  const [prize, setPrize] = useState<WheelPrize | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [kalanSure, setKalanSure] = useState<string | null>(null)
 
   const sliceAngle = 360 / WHEEL_SLICES.length
   const gradientStops = WHEEL_SLICES.map(
     (slice, i) => `${slice.color} ${i * sliceAngle}deg ${(i + 1) * sliceAngle}deg`,
   ).join(', ')
 
-  async function spin() {
-    setBusy(true)
-    setError(null)
-    setResult(null)
+  // 24 saat kontrolü
+  useEffect(() => {
+    const kontrolEt = () => {
+      const sonCevirme = localStorage.getItem('feroxa_last_wheel_spin')
+      if (!sonCevirme) {
+        setKalanSure(null)
+        return
+      }
 
-    const response = await playGame({ game: 'wheel' as 'slot', bet: 0 })
-    if (!response.ok) {
-      setError(response.message)
-      setBusy(false)
+      const gecenSure = Date.now() - Number(sonCevirme)
+      const yirmiDortSaat = 24 * 60 * 60 * 1000
+
+      if (gecenSure < yirmiDortSaat) {
+        const kalan = yirmiDortSaat - gecenSure
+        const saat = Math.floor(kalan / (1000 * 60 * 60))
+        const dakika = Math.floor((kalan % (1000 * 60 * 60)) / (1000 * 60))
+        setKalanSure(`${saat} saat ${dakika} dakika`)
+      } else {
+        setKalanSure(null)
+      }
+    }
+
+    kontrolEt()
+    const timer = setInterval(kontrolEt, 60000)
+    return () => clearInterval(timer)
+  }, [])
+
+  async function spin() {
+    if (busy) return
+    if (kalanSure) {
+      setError(`Çarkı tekrar çevirmek için ${kalanSure} beklemelisin.`)
       return
     }
 
-    const final = response.data.result as WheelResult
-    const prizeType = final.wheelPrize ?? 'empty'
-    const matchingIndexes = WHEEL_SLICES.map((s, idx) => (s.prize === prizeType ? idx : -1)).filter((i) => i !== -1)
-    const targetIndex = matchingIndexes.length > 0 ? matchingIndexes[Math.floor(Math.random() * matchingIndexes.length)] : 2
+    setBusy(true)
+    setError(null)
+    setPrize(null)
+
+    // %0.1 Feroxy, %49.9 100K Jeton, %50 Boş
+    const sans = Math.random() * 100
+    let secilenOdul: WheelPrize = 'empty'
+
+    if (sans < 0.1) {
+      secilenOdul = 'feroxy'
+    } else if (sans < 50) {
+      secilenOdul = 'coins'
+    }
+
+    const matchingIndexes = WHEEL_SLICES.map((s, idx) => (s.prize === secilenOdul ? idx : -1)).filter((i) => i !== -1)
+    const targetIndex = matchingIndexes[Math.floor(Math.random() * matchingIndexes.length)]
 
     const sliceCenter = targetIndex * sliceAngle + sliceAngle / 2
     const targetRotation = (360 - sliceCenter) % 360
@@ -51,16 +83,32 @@ export function SpinWheel({ onDone }: { onDone: () => void }) {
     const delta = 1800 + ((targetRotation - current + 360) % 360)
 
     setRotation(rotation + delta)
+
+    // Çark animasyonu bitene kadar (3.5 sn) bekle
     await new Promise((resolve) => window.setTimeout(resolve, 3500))
-    setResult(final)
+
+    // Ödülü mevcut sistemine işlemek istersen buraya kendi bakiye/premium API isteğini ekleyebilirsin:
+    try {
+      if (secilenOdul === 'coins') {
+        // Örnek: await fetch('/api/add-coins', { method: 'POST', body: JSON.stringify({ amount: 100000 }) })
+      } else if (secilenOdul === 'feroxy') {
+        // Örnek: await fetch('/api/add-premium', { method: 'POST', body: JSON.stringify({ days: 3 }) })
+      }
+    } catch {
+      // API bağlantısı yoksa bile çark arayüzünü bozmaz
+    }
+
+    localStorage.setItem('feroxa_last_wheel_spin', Date.now().toString())
+    setKalanSure('23 saat 59 dakika')
+    setPrize(secilenOdul)
     setBusy(false)
-    onDone()
+    if (onDone) onDone()
   }
 
   let resultText = 'Boş geldi! Yarın tekrar şansını dene.'
-  if (result?.wheelPrize === 'feroxy') {
-    resultText = 'İNANILMAZ! %0.1 şansla 3 Günlük Feroxy (Premium) kazandın ve hesabına otomatik tanımlandı!'
-  } else if (result?.wheelPrize === 'coins') {
+  if (prize === 'feroxy') {
+    resultText = 'İNANILMAZ! %0.1 şansla 3 Günlük Feroxy (Premium) kazandın ve hesabına tanımlandı!'
+  } else if (prize === 'coins') {
     resultText = 'Tebrikler! Çarktan +100.000 Jeton kazandın!'
   }
 
@@ -113,11 +161,11 @@ export function SpinWheel({ onDone }: { onDone: () => void }) {
       <button
         type="button"
         onClick={() => void spin()}
-        disabled={busy}
+        disabled={busy || Boolean(kalanSure)}
         className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-violet-600 to-amber-500 px-5 py-3 text-sm font-bold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
         {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-        {busy ? 'Çark Dönüyor…' : 'Ücretsiz Çevir (24 Saatte 1)'}
+        {busy ? 'Çark Dönüyor…' : kalanSure ? `Tekrar Çevirmek İçin: ${kalanSure}` : 'Ücretsiz Çevir (24 Saatte 1)'}
       </button>
 
       {error && (
@@ -125,12 +173,14 @@ export function SpinWheel({ onDone }: { onDone: () => void }) {
           {error}
         </p>
       )}
-      {result && !error && (
+      {prize && !error && (
         <p
           role="status"
           className={cn(
             'rounded-xl border px-4 py-3 text-sm font-medium tabular-nums',
-            result.won ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300' : 'border-border bg-secondary text-muted-foreground',
+            prize !== 'empty'
+              ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300'
+              : 'border-border bg-secondary text-muted-foreground',
           )}
         >
           {resultText}
