@@ -10,10 +10,10 @@ interface FeroxaCoinProps {
 }
 
 export function FeroxaCoinMarket({ jeton, onJetonGuncelle }: FeroxaCoinProps) {
-  // Başlangıç FC fiyatı (Jeton cinsinden) ve geçmiş fiyatlar
-  const [fiyat, setFiyat] = useState<number>(2500)
-  const [oncekiFiyat, setOncekiFiyat] = useState<number>(2400)
-  const [gecmis, setGecmis] = useState<number[]>([2100, 2250, 2180, 2350, 2400, 2500])
+  // Sitenin 300K-500K ekonomisine uygun başlangıç fiyatı: 50.000 Jeton
+  const [fiyat, setFiyat] = useState<number>(50000)
+  const [oncekiFiyat, setOncekiFiyat] = useState<number>(48500)
+  const [gecmis, setGecmis] = useState<number[]>([42000, 44500, 43800, 47000, 48500, 50000])
   
   // Kullanıcının elindeki FeroxaCoin (FC) miktarı
   const [fcBakiye, setFcBakiye] = useState<number>(0)
@@ -33,7 +33,8 @@ export function FeroxaCoinMarket({ jeton, onJetonGuncelle }: FeroxaCoinProps) {
         setOncekiFiyat(suAnki)
         // -%8 ile +%8.5 arası rastgele değişim
         const degisimOrani = (Math.random() * 0.165) - 0.08
-        const yeni = Math.max(500, Math.round(suAnki * (1 + degisimOrani)))
+        // Taban fiyat: 15.000 Jeton (15K'nın altına asla düşmez)
+        const yeni = Math.max(15000, Math.round(suAnki * (1 + degisimOrani)))
         setGecmis((prev) => [...prev.slice(-11), yeni])
         return yeni
       })
