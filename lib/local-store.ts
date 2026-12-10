@@ -187,7 +187,9 @@ export async function loadOwnAccount(): Promise<AccountSnapshot | null> {
 
 export async function fetchPublicProfile(username: string): Promise<AccountSnapshot | null> {
   try {
+    const token = getSessionToken()
     const response = await fetch(`${PROFILES_API}?username=${encodeURIComponent(username)}&view=1`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
       cache: 'no-store',
     })
     if (response.ok) {
@@ -209,6 +211,11 @@ export async function isUsernameAvailable(username: string): Promise<boolean> {
   return available
 }
 
+// Invite links look like /register?ref=<username>; the server credits that inviter once the account exists.
+function readReferrer(): string {
+  return new URLSearchParams(window.location.search).get('ref') ?? ''
+}
+
 export async function registerAccount(input: RegisterInput): Promise<AuthResult> {
   const submitted = { email: input.email, username: input.username }
   try {
@@ -218,6 +225,7 @@ export async function registerAccount(input: RegisterInput): Promise<AuthResult>
       username: input.username,
       password: input.password,
       confirmPassword: input.confirmPassword,
+      ref: readReferrer(),
     })
     if (!ok || !data.token || !data.account) return authFailure(data, submitted)
 

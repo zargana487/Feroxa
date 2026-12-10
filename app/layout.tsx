@@ -11,14 +11,14 @@ const geistMono = Geist_Mono({ subsets: ['latin', 'latin-ext'], variable: '--fon
 
 export const metadata: Metadata = {
   title: {
-    default: 'Feroxa Bot | Bağlantıların tek siyah sayfada',
+    default: 'Feroxa Bot | Your links on one black page',
     template: '%s | Feroxa Bot',
   },
   description:
-    'Avatarın, arka plan müziğin ve sosyal medya bağlantılarınla şık bir biyografi sayfası oluştur. Tüm bağlantıların için tek bir adres.',
+    'Create a clean bio page with your avatar, background music, and social links. One address for all your links.',
   applicationName: 'Feroxa Bot',
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? 'https://feroxabot.com'),
-  openGraph: { siteName: 'Feroxa Bot', locale: 'tr_TR', type: 'website' },
+  openGraph: { siteName: 'Feroxa Bot', locale: 'en_US', type: 'website' },
   appleWebApp: {
     capable: true,
     title: 'Feroxa Bot',
@@ -41,7 +41,7 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html lang="tr" className={`dark bg-background ${geistSans.variable} ${geistMono.variable}`}>
+    <html lang="en" className={`dark bg-background ${geistSans.variable} ${geistMono.variable}`}>
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />

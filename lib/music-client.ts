@@ -1,9 +1,9 @@
 import { getSessionToken } from '@/lib/local-store'
 
 const MUSIC_API = '/api/music'
-const SESSION_MISSING_MESSAGE = 'Oturum bulunamadı. Tekrar giriş yap.'
-const NETWORK_ERROR_MESSAGE = 'Sunucuya ulaşılamadı. Tekrar dene.'
-const UPLOAD_ERROR_MESSAGE = 'Yükleme başarısız oldu. Tekrar dene.'
+const SESSION_MISSING_MESSAGE = 'Session not found. Sign in again.'
+const NETWORK_ERROR_MESSAGE = 'Could not reach the server. Try again.'
+const UPLOAD_ERROR_MESSAGE = 'Upload failed. Try again.'
 
 export type MusicUploadResult = { ok: true; url: string } | { ok: false; message: string }
 

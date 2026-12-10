@@ -6,7 +6,7 @@ type SpinnerProps = {
   className?: string
 }
 
-export function Spinner({ label = 'Yükleniyor...', className }: SpinnerProps) {
+export function Spinner({ label = 'Loading...', className }: SpinnerProps) {
   return (
     <div role="status" className={cn('flex flex-col items-center justify-center gap-3 text-sm text-muted-foreground', className)}>
       <Loader2 className="size-6 animate-spin text-foreground" aria-hidden="true" />

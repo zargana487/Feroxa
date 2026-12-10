@@ -54,7 +54,7 @@ export function FeroxyPage() {
       {wallet?.feroxy.tier && (
         <section aria-labelledby="my-feroxy" className="flex flex-col gap-3">
           <h2 id="my-feroxy" className="text-lg font-semibold">
-            Feroxy Durumun
+            Your Feroxy Status
           </h2>
           <FeroxyProgress status={wallet.feroxy} />
         </section>
@@ -62,7 +62,7 @@ export function FeroxyPage() {
 
       <section aria-labelledby="plans-title" className="flex flex-col gap-6">
         <h2 id="plans-title" className="sr-only">
-          Planlar
+          Plans
         </h2>
         <div className="grid gap-6 md:grid-cols-2">
           {(['monthly', 'yearly'] as const).map((id) => {
@@ -124,7 +124,7 @@ export function FeroxyPage() {
             <Link href="/login" className="underline underline-offset-2 hover:text-foreground">
               log in
             </Link>{' '}
-            veya{' '}
+            or{' '}
             <Link href="/register" className="underline underline-offset-2 hover:text-foreground">
               sign up
             </Link>
@@ -150,7 +150,7 @@ export function FeroxyPage() {
                 <span className="text-sm font-semibold">{tier.label}</span>
                 <span className="text-xs text-muted-foreground">{tier.range}</span>
               </div>
-              <span className="text-[11px] tabular-nums text-muted-foreground">{`Kademe ${index + 1} / ${FEROXY_TIERS.length}`}</span>
+              <span className="text-[11px] tabular-nums text-muted-foreground">{`Tier ${index + 1} / ${FEROXY_TIERS.length}`}</span>
             </li>
           ))}
         </ol>
@@ -159,7 +159,7 @@ export function FeroxyPage() {
       <section aria-labelledby="jeton-title" className="flex flex-col gap-5">
         <div className="flex flex-col gap-1">
           <h2 id="jeton-title" className="text-xl font-semibold">
-            Jeton ile Feroxy
+            Feroxy with Coins
           </h2>
           <p className="text-sm text-muted-foreground">
             Get short-term Feroxy with your site Coins. (Buying with Coins gives no instant Coin bonus.)
@@ -174,7 +174,7 @@ export function FeroxyPage() {
                   <h3 className="font-semibold">{plan.label}</h3>
                   <p className="inline-flex items-center gap-2 text-sm text-muted-foreground">
                     <Coins className="h-4 w-4 text-primary" aria-hidden="true" />
-                    {`${plan.cost.toLocaleString('tr-TR')} Jeton`}
+                    {`${plan.cost.toLocaleString('en-US')} Coins`}
                   </p>
                 </div>
                 <button

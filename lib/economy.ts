@@ -5,10 +5,19 @@ import type { BadgeId, Profile, SocialLink, WalletSnapshot } from '@/lib/types'
 
 export const DAY_MS = 24 * 60 * 60 * 1000
 export const START_COINS = 2_500
-export const DAILY_REWARD = 1_500
-export const PROFILE_REWARD = 5_000
-export const DISCORD_REWARD = 10_000
-export const SHARE_REWARD = 500
+export const DAILY_REWARD = 40_000
+export const DAILY_WEEK_REWARD = 100_000
+export const DAILY_STREAK_LENGTH = 7
+export const PROFILE_REWARD = 100_000
+export const DISCORD_REWARD = 150_000
+export const SHARE_REWARD = 30_000
+export const INVITE_REWARD = 50_000
+// Her benzersiz ziyaretçi bir profili yalnızca bir kez sayar; hedefe ulaşınca ödül otomatik verilir.
+export const VIEW_MILESTONES = [
+  { views: 100, reward: 100_000 },
+  { views: 500, reward: 350_000 },
+  { views: 1_000, reward: 750_000 },
+] as const
 export const MIN_LISTING_PRICE = 5_000
 // 2 karakterlik nadir isimler için alt fiyat sınırı (değerleri 250K–500K+ Jeton).
 export const RARE_HANDLE_MIN_PRICE = 250_000
@@ -21,6 +30,11 @@ export const COLLECTOR_HANDLES = 3
 export const VETERAN_STREAK = 14
 export const GAMBLER_WIN = 50_000
 export const JUBBIO_INVITE_URL = fixJubbioUrl(process.env.NEXT_PUBLIC_JUBBIO_INVITE_URL || 'https://jubbio.net')
+
+// Seri 7. güne ulaştığında (ve her 7 günde bir) daha yüksek ödül verilir.
+export function dailyRewardFor(streakDay: number): number {
+  return streakDay % DAILY_STREAK_LENGTH === 0 ? DAILY_WEEK_REWARD : DAILY_REWARD
+}
 
 export function minimumListingPrice(username: string): number {
   return username.length <= RARE_HANDLE_LENGTH ? RARE_HANDLE_MIN_PRICE : MIN_LISTING_PRICE
@@ -36,6 +50,10 @@ export const EMPTY_WALLET: WalletSnapshot = {
     profileComplete: false,
     profileRewardClaimed: false,
     discordRewardClaimed: false,
+    uniqueViews: 0,
+    paidViewMilestones: [],
+    invitedCount: 0,
+    invitedCoins: 0,
   },
   transactions: [],
   feroxy: NO_FEROXY,

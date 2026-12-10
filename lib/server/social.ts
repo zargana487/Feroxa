@@ -75,15 +75,15 @@ export async function toggleLike(token: string, username: string): Promise<Profi
   const result = await mutateState((state) => {
     const account = requireAccountByToken(state, token)
     const handle = lookupHandle(state, username)
-    if (!handle) throw new AccountError(404, 'Profil bulunamadı.')
-    if (handle.ownerId === account.id) throw new AccountError(422, 'Kendi profilini beğenemezsin.')
+    if (!handle) throw new AccountError(404, 'Profile not found.')
+    if (handle.ownerId === account.id) throw new AccountError(422, 'You cannot like your own profile.')
 
     const likes = handle.likes ?? []
     handle.likes = likes.includes(account.id) ? likes.filter((id) => id !== account.id) : [...likes, account.id]
     return username
   })
   const social = await getProfileSocial(result, token)
-  if (!social) throw new AccountError(404, 'Profil bulunamadı.')
+  if (!social) throw new AccountError(404, 'Profile not found.')
   return social
 }
 
@@ -92,10 +92,10 @@ export async function sendFriendRequest(token: string, username: string): Promis
     const account = requireAccountByToken(state, token)
     const handle = lookupHandle(state, username)
     const target = handle ? lookupAccount(state, handle.ownerId) : undefined
-    if (!target) throw new AccountError(404, 'Profil bulunamadı.')
-    if (target.id === account.id) throw new AccountError(422, 'Kendine arkadaşlık isteği gönderemezsin.')
-    if ((account.friends ?? []).includes(target.id)) throw new AccountError(409, 'Zaten arkadaşsınız.')
-    if ((account.sentRequests ?? []).includes(target.id)) throw new AccountError(409, 'İstek zaten gönderildi.')
+    if (!target) throw new AccountError(404, 'Profile not found.')
+    if (target.id === account.id) throw new AccountError(422, 'You cannot send a friend request to yourself.')
+    if ((account.friends ?? []).includes(target.id)) throw new AccountError(409, 'You are already friends.')
+    if ((account.sentRequests ?? []).includes(target.id)) throw new AccountError(409, 'A request has already been sent.')
 
     // Karşı taraf bize zaten istek göndermişse otomatik kabul edilir.
     if ((account.friendRequests ?? []).includes(target.id)) {
@@ -106,15 +106,15 @@ export async function sendFriendRequest(token: string, username: string): Promis
       return
     }
 
-    if ((account.friends ?? []).length >= MAX_FRIENDS) throw new AccountError(422, 'Arkadaş listen dolu.')
+    if ((account.friends ?? []).length >= MAX_FRIENDS) throw new AccountError(422, 'Your friends list is full.')
     if ((target.friendRequests ?? []).length >= MAX_PENDING) {
-      throw new AccountError(422, 'Bu kullanıcının bekleyen istek kutusu dolu.')
+      throw new AccountError(422, 'This user has too many pending requests.')
     }
     account.sentRequests = [...(account.sentRequests ?? []), target.id]
     target.friendRequests = [...(target.friendRequests ?? []), account.id]
   })
   const social = await getProfileSocial(username, token)
-  if (!social) throw new AccountError(404, 'Profil bulunamadı.')
+  if (!social) throw new AccountError(404, 'Profile not found.')
   return social
 }
 
@@ -123,7 +123,7 @@ export async function respondToRequest(token: string, accountId: string, accept:
     const account = requireAccountByToken(state, token)
     const other = lookupAccount(state, accountId)
     if (!other || !(account.friendRequests ?? []).includes(other.id)) {
-      throw new AccountError(404, 'Bu istek artık yok.')
+      throw new AccountError(404, 'This request no longer exists.')
     }
     account.friendRequests = without(account.friendRequests, other.id)
     other.sentRequests = without(other.sentRequests, account.id)
@@ -139,7 +139,7 @@ export async function cancelOrRemove(token: string, accountId: string): Promise<
   await mutateState((state) => {
     const account = requireAccountByToken(state, token)
     const other = lookupAccount(state, accountId)
-    if (!other) throw new AccountError(404, 'Kullanıcı bulunamadı.')
+    if (!other) throw new AccountError(404, 'User not found.')
     account.friends = without(account.friends, other.id)
     other.friends = without(other.friends, account.id)
     account.sentRequests = without(account.sentRequests, other.id)

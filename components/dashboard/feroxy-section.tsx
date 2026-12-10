@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, type CSSProperties } from 'react'
 import Link from 'next/link'
 import { Sparkles } from 'lucide-react'
 import { FeroxyProgress } from '@/components/feroxy/feroxy-progress'
@@ -42,7 +42,7 @@ export function FeroxySection({ wallet, profile, onChanged }: FeroxySectionProps
       setFeedback(result.message)
       return
     }
-    setFeedback('Feroxy görünüm ayarların kaydedildi.')
+    setFeedback('Feroxy appearance saved.')
     onChanged()
   }
 
@@ -53,8 +53,8 @@ export function FeroxySection({ wallet, profile, onChanged }: FeroxySectionProps
       ) : (
         <div className="flex flex-col gap-3 rounded-2xl border border-border p-5">
           <p className="text-sm text-muted-foreground">
-            Henüz Feroxy üyeliğin yok. Özel yazı tipleri, neon parlama, hareketli arka plan, imleç izi ve evrimleşen rozet için
-            Feroxy&apos;ye katıl.
+            You do not have a Feroxy membership yet. Join Feroxy for custom fonts, neon glow, animated backgrounds, a
+            cursor trail, and an evolving badge.
           </p>
           <Link href="/feroxy" className={cn(BUTTON, 'w-fit')}>
             <Sparkles className="h-4 w-4" aria-hidden="true" />
@@ -68,7 +68,7 @@ export function FeroxySection({ wallet, profile, onChanged }: FeroxySectionProps
 
         <div className="flex flex-col gap-2">
           <label htmlFor="feroxy-font" className="text-xs font-medium text-muted-foreground">
-            Yazı tipi
+            Font
           </label>
           <select
             id="feroxy-font"
@@ -76,7 +76,7 @@ export function FeroxySection({ wallet, profile, onChanged }: FeroxySectionProps
             onChange={(event) => update('font', event.target.value || null)}
             className="rounded-xl border border-border bg-background px-3 py-3 text-sm focus-visible:outline-2 focus-visible:outline-ring"
           >
-            <option value="">Varsayılan</option>
+            <option value="">Default</option>
             {PROFILE_FONTS.map((font) => (
               <option key={font.id} value={font.id}>
                 {font.label}
@@ -87,7 +87,7 @@ export function FeroxySection({ wallet, profile, onChanged }: FeroxySectionProps
             className={cn('rounded-xl border border-border px-4 py-3 text-xl', style.glow && 'feroxy-neon')}
             style={{
               fontFamily: fontFamilyFor(style.font),
-              ...(style.glow ? ({ '--glow': style.glowColor } as React.CSSProperties) : {}),
+              ...(style.glow ? ({ '--glow': style.glowColor } as CSSProperties) : {}),
             }}
           >
             {profile.display_name || profile.username}
@@ -96,7 +96,7 @@ export function FeroxySection({ wallet, profile, onChanged }: FeroxySectionProps
 
         <ToggleRow
           id="glow"
-          label="Neon isim parlaması (Glow)"
+          label="Neon name glow"
           checked={style.glow}
           color={style.glowColor}
           onToggle={(value) => update('glow', value)}
@@ -104,7 +104,7 @@ export function FeroxySection({ wallet, profile, onChanged }: FeroxySectionProps
         />
         <ToggleRow
           id="frame"
-          label="Parlayan profil çerçevesi"
+          label="Glowing profile frame"
           checked={style.frame}
           color={style.frameColor}
           onToggle={(value) => update('frame', value)}
@@ -112,7 +112,7 @@ export function FeroxySection({ wallet, profile, onChanged }: FeroxySectionProps
         />
         <ToggleRow
           id="cursor"
-          label="İmleç parıltısı (Cursor Trail)"
+          label="Cursor trail"
           checked={style.cursorTrail}
           color={style.cursorColor}
           onToggle={(value) => update('cursorTrail', value)}
@@ -125,7 +125,7 @@ export function FeroxySection({ wallet, profile, onChanged }: FeroxySectionProps
 
         <div className="flex items-center gap-3">
           <button type="button" onClick={() => void save()} className={BUTTON}>
-            Görünümü kaydet
+            Save appearance
           </button>
           {feedback && (
             <p role="status" className="text-sm text-muted-foreground">
@@ -161,12 +161,12 @@ function ToggleRow({ id, label, checked, color, onToggle, onColor }: ToggleRowPr
         {label}
       </label>
       <label className="flex items-center gap-2 text-xs text-muted-foreground">
-        Renk
+        Color
         <input
           type="color"
           value={color}
           onChange={(event) => onColor(event.target.value)}
-          aria-label={`${label} rengi`}
+          aria-label={`${label} color`}
           className="h-8 w-10 cursor-pointer rounded-md border border-border bg-transparent"
         />
       </label>

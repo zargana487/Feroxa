@@ -4,27 +4,36 @@ import type { MarketListing, WalletSnapshot } from '@/lib/types'
 const ECONOMY_API = '/api/economy'
 const MARKET_API = '/api/market'
 const MARKET_CACHE_KEY = 'feroxabot_v1_market'
-const NETWORK_ERROR_MESSAGE = 'Sunucuya ulaşılamadı. Tekrar dene.'
-const SESSION_MISSING_MESSAGE = 'Oturum bulunamadı. Tekrar giriş yap.'
-const UNKNOWN_ERROR_MESSAGE = 'Bir şeyler ters gitti. Tekrar dene.'
+const NETWORK_ERROR_MESSAGE = 'Could not reach the server. Try again.'
+const SESSION_MISSING_MESSAGE = 'Session not found. Please sign in again.'
+const UNKNOWN_ERROR_MESSAGE = 'Something went wrong. Try again.'
+const DONE_MESSAGE = 'Done.'
 
 const SUCCESS_MESSAGES: Record<string, string> = {
-  daily: 'Günlük ödül eklendi.',
-  profile: 'Profil ödülü eklendi.',
-  discord: 'Sunucu ödülü eklendi.',
-  share: 'Paylaşım ödülü eklendi.',
-  list: 'İsim satışa çıkarıldı.',
-  unlist: 'İsim satıştan kaldırıldı.',
-  switch: 'Aktif profil değişti.',
-  buy: 'İsim satın alındı.',
-  feroxy_jeton: 'Feroxy aktif edildi.',
+  daily: 'Daily reward added.',
+  profile: 'Profile reward added.',
+  discord: 'Server reward added.',
+  share: 'Share reward added.',
+  list: 'Handle listed for sale.',
+  unlist: 'Handle removed from sale.',
+  switch: 'Active profile changed.',
+  buy: 'Handle purchased.',
+  feroxy_jeton: 'Feroxy activated.',
+  effect: 'Effect saved.',
 }
 
 export type ActionResult = { ok: true; message: string } | { ok: false; message: string }
 
+export type EconomyPayload = {
+  username?: string
+  price?: number
+  plan?: string
+  effect?: string | null
+}
+
 export async function fetchJson<T>(url: string): Promise<T> {
   const response = await fetch(url, { cache: 'no-store' })
-  if (!response.ok) throw new Error('İstek başarısız oldu.')
+  if (!response.ok) throw new Error('Request failed.')
   return (await response.json()) as T
 }
 
@@ -42,10 +51,7 @@ export async function fetchWallet(): Promise<WalletSnapshot | null> {
   return wallet
 }
 
-export async function runEconomyAction(
-  action: string,
-  payload: { username?: string; price?: number; plan?: string } = {},
-): Promise<ActionResult> {
+export async function runEconomyAction(action: string, payload: EconomyPayload = {}): Promise<ActionResult> {
   const token = getSessionToken()
   if (!token) return { ok: false, message: SESSION_MISSING_MESSAGE }
 
@@ -57,7 +63,7 @@ export async function runEconomyAction(
     })
     const data = (await response.json().catch(() => ({}))) as { error?: string }
     if (!response.ok) return { ok: false, message: data.error ?? UNKNOWN_ERROR_MESSAGE }
-    return { ok: true, message: SUCCESS_MESSAGES[action] ?? 'Tamamlandı.' }
+    return { ok: true, message: SUCCESS_MESSAGES[action] ?? DONE_MESSAGE }
   } catch {
     return { ok: false, message: NETWORK_ERROR_MESSAGE }
   }

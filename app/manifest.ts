@@ -5,7 +5,7 @@ export default function manifest(): MetadataRoute.Manifest {
     id: '/',
     name: 'Feroxa Bot',
     short_name: 'Feroxa Bot',
-    description: 'Kişisel biyografi bağlantı sayfanı oluştur, Jeton kazan ve İsim Pazarı\'nda kullanıcı adı al.',
+    description: 'Create your personal link-in-bio page, earn Coins, and claim a username in the Handle Market.',
     lang: 'tr',
     dir: 'ltr',
     start_url: '/dashboard',
@@ -22,8 +22,8 @@ export default function manifest(): MetadataRoute.Manifest {
     ],
     shortcuts: [
       { name: 'Panel', url: '/dashboard' },
-      { name: 'İsim Pazarı', url: '/market' },
-      { name: 'Görevler', url: '/gorevler' },
+      { name: 'Handle Market', url: '/market' },
+      { name: 'Quests', url: '/gorevler' },
     ],
   }
 }

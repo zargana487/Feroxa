@@ -4,19 +4,19 @@ import { AuthCard } from '@/components/auth/auth-card'
 import { RegisterForm } from '@/components/auth/register-form'
 
 export const metadata: Metadata = {
-  title: 'Hesap oluştur',
+  title: 'Create account',
 }
 
 export default function RegisterPage() {
   return (
     <AuthCard
-      title="Linkini al"
-      description="Bir kullanıcı adı seç ve birkaç saniyede biyografi sayfanı oluştur."
+      title="Get your link"
+      description="Pick a username and create your bio page in seconds."
       footer={
         <>
-          Zaten bir sayfan var mı?{' '}
+          Already have a page?{' '}
           <Link href="/login" className="font-medium text-foreground underline-offset-4 hover:underline">
-            Giriş yap
+            Sign in
           </Link>
         </>
       }

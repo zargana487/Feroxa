@@ -18,7 +18,7 @@ export async function GET(request: NextRequest) {
   try {
     if (username) {
       const social = await getProfileSocial(username, token)
-      if (!social) return NextResponse.json({ error: 'Profil bulunamadı.' }, { status: 404 })
+      if (!social) return NextResponse.json({ error: 'Profile not found.' }, { status: 404 })
       return NextResponse.json({ social })
     }
     if (!token) return unauthorized()
@@ -50,7 +50,7 @@ export async function POST(request: NextRequest) {
       case 'request_cancel':
         return NextResponse.json({ overview: await cancelOrRemove(token, accountId) })
       default:
-        return NextResponse.json({ error: 'Geçersiz işlem.' }, { status: 400 })
+        return NextResponse.json({ error: 'Invalid action.' }, { status: 400 })
     }
   } catch (error) {
     return errorResponse(error)

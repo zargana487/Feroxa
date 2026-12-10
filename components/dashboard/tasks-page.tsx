@@ -26,9 +26,9 @@ export function TasksPage() {
       className="min-w-0 rounded-2xl border border-border bg-card/80 p-5 backdrop-blur-xl sm:p-8"
     >
       <h1 id="tasks-title" className="mb-2 text-2xl font-semibold tracking-tight">
-        Görevler
+        Quests
       </h1>
-      <p className="mb-6 text-sm text-muted-foreground">Görevleri tamamla, Jeton kazan ve İsim Pazarı&apos;nda harca.</p>
+      <p className="mb-6 text-sm text-muted-foreground">Complete quests, earn Coins, and spend them on the Handle Market.</p>
       <TasksSection
         wallet={account.wallet ?? EMPTY_WALLET}
         username={account.profile.username}

@@ -21,21 +21,21 @@ export const BADGE_IDS = [
 export type BadgeId = (typeof BADGE_IDS)[number]
 
 export const BADGE_META: Record<BadgeId, { label: string; description: string }> = {
-  og: { label: 'OG', description: 'Kayıt olan ilk 100 kullanıcıdan biri.' },
-  short: { label: 'Kısa İsim', description: '3 karakter veya daha kısa bir kullanıcı adına sahip.' },
-  millionaire: { label: 'Milyoner', description: '1.000.000 Jeton veya daha fazlasına sahip.' },
-  gambler: { label: 'Kumarbaz', description: 'Tek oyunda 50.000 Jeton veya daha fazla kazandı.' },
-  veteran: { label: 'Emektar', description: '14 gün üst üste günlük ödülünü aldı.' },
-  collector: { label: 'Koleksiyoncu', description: '3 veya daha fazla kullanıcı adına sahip.' },
-  feroxy_bronze: { label: 'Feroxy Bronz', description: 'Feroxy üyeliğinin 1. ayı.' },
-  feroxy_silver: { label: 'Feroxy Gümüş', description: 'Feroxy üyeliğinin 2. ayı.' },
-  feroxy_gold: { label: 'Feroxy Altın', description: 'Feroxy üyeliğinin 3–5. ayları.' },
-  feroxy_emerald: { label: 'Feroxy Zümrüt', description: 'Feroxy üyeliğinin 6–11. ayları.' },
-  feroxy_opal: { label: 'Feroxy Opal', description: 'Feroxy üyeliğinin 12. ayı ve sonrası.' },
-  bughunter: { label: 'Bug Hunter', description: 'Sitedeki hataları bulup bildirdi.' },
-  dev: { label: 'Dev', description: 'Feroxa Bot geliştirici ekibinden.' },
-  vip: { label: 'VIP', description: 'Özel VIP üye.' },
-  verified: { label: 'Onaylı / Partner', description: 'Onaylanmış hesap veya resmi partner.' },
+  og: { label: 'OG', description: 'One of the first 100 users to sign up.' },
+  short: { label: 'Short Name', description: 'Has a username of 3 characters or fewer.' },
+  millionaire: { label: 'Millionaire', description: 'Holds 1,000,000 Coins or more.' },
+  gambler: { label: 'Gambler', description: 'Won 50,000 Coins or more in a single game.' },
+  veteran: { label: 'Veteran', description: 'Claimed the daily reward 14 days in a row.' },
+  collector: { label: 'Collector', description: 'Owns 3 or more usernames.' },
+  feroxy_bronze: { label: 'Feroxy Bronze', description: 'Month 1 of Feroxy membership.' },
+  feroxy_silver: { label: 'Feroxy Silver', description: 'Month 2 of Feroxy membership.' },
+  feroxy_gold: { label: 'Feroxy Gold', description: 'Months 3–5 of Feroxy membership.' },
+  feroxy_emerald: { label: 'Feroxy Emerald', description: 'Months 6–11 of Feroxy membership.' },
+  feroxy_opal: { label: 'Feroxy Opal', description: 'Month 12 of Feroxy membership and beyond.' },
+  bughunter: { label: 'Bug Hunter', description: 'Found and reported bugs on the site.' },
+  dev: { label: 'Dev', description: 'Part of the Feroxa Bot development team.' },
+  vip: { label: 'VIP', description: 'Special VIP member.' },
+  verified: { label: 'Verified / Partner', description: 'Verified account or official partner.' },
 }
 
 export function isBadgeId(value: unknown): value is BadgeId {

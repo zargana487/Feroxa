@@ -1,5 +1,6 @@
 import type { BadgeId } from '@/lib/badges'
 import type { FeroxyStatus, ProfileStyle } from '@/lib/feroxy'
+import type { ProfileEffectId } from '@/lib/effects'
 import type { SocialPlatformId } from '@/lib/social-platforms'
 
 export type { BadgeId } from '@/lib/badges'
@@ -22,6 +23,8 @@ export type Profile = {
   view_count: number
   // Feroxy görünüm ayarları; yalnızca sahibi aktif Feroxy üyesiyse uygulanır.
   style?: ProfileStyle | null
+  // Profil efekti; premium efektler yalnızca sahibi aktif Feroxy ise döner.
+  effect?: ProfileEffectId | null
 }
 
 export type SocialLink = {
@@ -56,6 +59,10 @@ export type TaskStatus = {
   profileComplete: boolean
   profileRewardClaimed: boolean
   discordRewardClaimed: boolean
+  uniqueViews: number
+  paidViewMilestones: number[]
+  invitedCount: number
+  invitedCoins: number
 }
 
 export type WalletSnapshot = {

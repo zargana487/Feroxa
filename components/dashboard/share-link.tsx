@@ -7,9 +7,9 @@ import { getShareLabel, getShareUrl } from '@/lib/share'
 type CopyStatus = 'idle' | 'copied' | 'failed'
 
 const STATUS_LABELS: Record<CopyStatus, string> = {
-  idle: 'Kopyala',
-  copied: 'Kopyalandı',
-  failed: 'Kopyalanamadı',
+  idle: 'Copy',
+  copied: 'Copied',
+  failed: 'Copy failed',
 }
 
 type ShareLinkProps = {
