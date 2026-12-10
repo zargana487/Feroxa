@@ -441,4 +441,4 @@ export async function updateAccount(token: string, body: unknown): Promise<Accou
     handle.links = input.links
     return buildAccountSnapshot(state, account)
   })
-    }
+}
