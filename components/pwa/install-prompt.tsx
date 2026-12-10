@@ -114,12 +114,12 @@ export function InstallPrompt() {
               onClick={handleInstall}
               className="h-9 shrink-0 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground transition hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
-              Yükle
+              Install
             </button>
             <button
               type="button"
               onClick={dismiss}
-              aria-label="Kapat"
+              aria-label="Close"
               className="flex size-9 shrink-0 items-center justify-center rounded-xl text-muted-foreground transition hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
               <X className="size-4" aria-hidden="true" />
@@ -137,7 +137,7 @@ export function InstallPrompt() {
             className="w-full max-w-sm rounded-2xl border border-border bg-card p-6 shadow-2xl"
           >
             <h2 id="ios-install-title" className="text-base font-semibold text-foreground">
-              {"Feroxa Bot'u Ana Ekrana Ekle"}
+              {"Add Feroxa Bot to Home Screen"}
             </h2>
             <p className="mt-2 text-sm text-muted-foreground">Share → Add to Home Screen</p>
             <ol className="mt-4 list-decimal space-y-2 pl-5 text-sm leading-6 text-muted-foreground">
@@ -152,7 +152,7 @@ export function InstallPrompt() {
               onClick={() => setIsIosGuideOpen(false)}
               className="mt-6 h-10 w-full rounded-xl bg-primary text-sm font-semibold text-primary-foreground transition hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
-              Tamam
+              Got it
             </button>
           </div>
         </div>

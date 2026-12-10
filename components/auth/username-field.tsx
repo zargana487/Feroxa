@@ -25,28 +25,28 @@ export function UsernameField({ defaultValue = '', error }: UsernameFieldProps) 
   } else if (validationError) {
     feedbackError = validationError
   } else if (availability === 'taken') {
-    feedbackError = `@${username} zaten alınmış.`
+    feedbackError = `@${username} is already taken.`
   } else if (availability === 'error') {
-    feedbackError = 'Müsaitlik kontrol edilemedi. Tekrar dene.'
+    feedbackError = 'Could not check availability. Try again.'
   } else if (availability === 'available') {
-    feedbackSuccess = 'Kullanıcı adı müsait!'
+    feedbackSuccess = 'Username is available!'
   } else if (availability === 'checking') {
-    feedbackHint = 'Kontrol ediliyor...'
+    feedbackHint = 'Checking...'
   } else {
-    feedbackHint = `${username.length}/${USERNAME_MAX_LENGTH} karakter. Harf, rakam, alt çizgi ve nokta kullanabilirsin.`
+    feedbackHint = `${username.length}/${USERNAME_MAX_LENGTH} characters. You can use letters, numbers, underscores, and periods.`
   }
 
   return (
     <TextField
       name="username"
-      label="Kullanıcı adı"
+      label="Username"
       value={value}
       onChange={(event) => setValue(event.target.value)}
       autoComplete="username"
       autoCapitalize="none"
       autoCorrect="off"
       spellCheck={false}
-      placeholder="kullaniciadi"
+      placeholder="username"
       error={feedbackError}
       hint={feedbackHint}
       success={feedbackSuccess}

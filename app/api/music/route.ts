@@ -6,7 +6,7 @@ import { requireAccountByToken } from '@/lib/server/accounts'
 import { bearerToken, errorResponse, unauthorized } from '@/lib/server/http'
 import { readState } from '@/lib/server/profile-store'
 
-const INVALID_FILE_MESSAGE = `Yalnızca en fazla ${MAX_MP3_BYTES / (1024 * 1024)} MB boyutunda .mp3 dosyası yükleyebilirsin.`
+const INVALID_FILE_MESSAGE = `You can only upload .mp3 files up to ${MAX_MP3_BYTES / (1024 * 1024)} MB.`
 const MAX_NAME_LENGTH = 80
 
 export async function POST(request: NextRequest) {

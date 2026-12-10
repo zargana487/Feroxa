@@ -36,10 +36,10 @@ export function MarketBoard() {
   return (
     <>
       <header className="flex flex-col gap-2">
-        <h1 className="text-2xl font-semibold tracking-tight">İsim Pazarı</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">Handle Market</h1>
         <p className="text-sm text-muted-foreground">
-          Satışa çıkarılmış isimleri Jeton ile satın al. Satın alınan isim hemen İsimlerim listene geçer. Kendi
-          isimlerini satmak için Panel &gt; İsimlerim bölümüne git.
+          Buy handles listed for sale with Coins. A purchased handle is added to My Handles right away. To sell your own
+          handles, go to Dashboard &gt; My Handles.
         </p>
       </header>
 
@@ -50,9 +50,9 @@ export function MarketBoard() {
       )}
 
       {isLoading && <Spinner className="py-10" />}
-      {listingsError && <p className="text-sm text-muted-foreground">İsimler yüklenemedi. Sayfayı yenile.</p>}
+      {listingsError && <p className="text-sm text-muted-foreground">Could not load handles. Refresh the page.</p>}
       {!isLoading && !listingsError && listings.length === 0 && (
-        <p className="text-sm text-muted-foreground">Şu an satışta isim yok.</p>
+        <p className="text-sm text-muted-foreground">No handles are for sale right now.</p>
       )}
 
       <ul className="flex flex-col gap-3">
@@ -63,15 +63,15 @@ export function MarketBoard() {
           >
             <div className="flex min-w-0 flex-col">
               <span className="break-all font-semibold">{`@${listing.username}`}</span>
-              <span className="text-sm tabular-nums text-muted-foreground">{`${listing.price.toLocaleString('tr-TR')} Jeton`}</span>
+              <span className="text-sm tabular-nums text-muted-foreground">{`${listing.price.toLocaleString('en-US')} Coins`}</span>
             </div>
             <button
               type="button"
-              aria-label={`${listing.username} ismini satın al`}
+              aria-label={`Buy ${listing.username} handle`}
               onClick={() => setSelected(listing)}
               className="shrink-0 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
-              Satın al
+              Buy
             </button>
           </li>
         ))}
@@ -86,10 +86,10 @@ export function MarketBoard() {
             className="flex w-full max-w-sm flex-col gap-5 rounded-2xl border border-border bg-card p-6 shadow-lg"
           >
             <h2 id="purchase-title" className="text-lg font-semibold">
-              {`${selected.username} ismini satın al`}
+              {`Buy ${selected.username}`}
             </h2>
             <p className="text-sm text-muted-foreground">
-              {`${selected.price.toLocaleString('tr-TR')} Jeton bakiyenden düşülecek ve isim hemen Panel'indeki İsimlerim listesine eklenecek.`}
+              {`${selected.price.toLocaleString('en-US')} Coins will be deducted from your balance and the handle will be added to My Handles right away.`}
             </p>
             <div className="flex justify-end gap-2">
               <button
@@ -97,7 +97,7 @@ export function MarketBoard() {
                 onClick={() => setSelected(null)}
                 className="rounded-xl border border-border px-4 py-2.5 text-sm text-foreground hover:bg-secondary focus-visible:outline-2 focus-visible:outline-ring"
               >
-                Vazgeç
+                Cancel
               </button>
               <button
                 type="button"
@@ -105,7 +105,7 @@ export function MarketBoard() {
                 disabled={isBuying}
                 className="rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition hover:opacity-90 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
               >
-                Satın al
+                Buy
               </button>
             </div>
           </div>

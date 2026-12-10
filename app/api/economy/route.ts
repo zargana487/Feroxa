@@ -12,7 +12,7 @@ import {
   switchActiveHandle,
   unlistHandle,
 } from '@/lib/server/wallet'
-import { buyFeroxyWithJeton } from '@/lib/server/feroxy'
+import { buyFeroxyWithJeton, setProfileEffect } from '@/lib/server/feroxy'
 import { normalizeUsername } from '@/lib/validation'
 import type { WalletSnapshot } from '@/lib/types'
 
@@ -37,7 +37,7 @@ export async function POST(request: NextRequest) {
 
   try {
     const pending = runAction(action, token, username, body)
-    if (!pending) return NextResponse.json({ error: 'Geçersiz işlem.' }, { status: 400 })
+    if (!pending) return NextResponse.json({ error: 'Invalid action.' }, { status: 400 })
     return NextResponse.json({ wallet: await pending })
   } catch (error) {
     return errorResponse(error)
@@ -69,6 +69,8 @@ function runAction(
       return buyHandle(token, username)
     case 'feroxy_jeton':
       return buyFeroxyWithJeton(token, readField(body, 'plan'))
+    case 'effect':
+      return setProfileEffect(token, readField(body, 'effect'))
     default:
       return null
   }

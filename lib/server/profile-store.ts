@@ -36,6 +36,11 @@ export type Account = {
   wheelSpunAt?: string | null
   redeemedPromos?: string[]
   ftcUnits?: number
+  // Kayıt IP'sinin karması; aynı adresten ikinci davet ödülü verilmez.
+  signupAddressHash?: string | null
+  referredBy?: string | null
+  invitedCount?: number
+  invitedCoins?: number
 }
 
 export type Handle = {
@@ -45,6 +50,9 @@ export type Handle = {
   links: SocialLink[]
   listedPrice: number | null
   likes?: string[]
+  // Benzersiz görüntüleyicilerin IP karmaları; bir ziyaretçi profili yalnızca bir kez sayar.
+  viewerHashes?: string[]
+  paidViewMilestones?: number[]
 }
 
 export type PaymentRequest = {
@@ -118,9 +126,15 @@ function normalizeState(state: StoreState): StoreState {
     account.wheelSpunAt ??= null
     account.redeemedPromos ??= []
     account.ftcUnits ??= 0
+    account.signupAddressHash ??= null
+    account.referredBy ??= null
+    account.invitedCount ??= 0
+    account.invitedCoins ??= 0
   }
   for (const handle of Object.values(state.handles)) {
     handle.likes ??= []
+    handle.viewerHashes ??= []
+    handle.paidViewMilestones ??= []
   }
   state.paymentRequests ??= []
   state.promoCodes ??= {}

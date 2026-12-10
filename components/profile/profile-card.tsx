@@ -2,6 +2,7 @@ import type { CSSProperties, ReactNode } from 'react'
 import { Eye, MapPin } from 'lucide-react'
 import { SocialLinkButton } from '@/components/profile/social-link-button'
 import { BadgeChips } from '@/components/economy/badge-chips'
+import { ProfileEffect } from '@/components/profile/profile-effect'
 import { fontFamilyFor, type ProfileStyle } from '@/lib/feroxy'
 import { isVideoMedia } from '@/lib/media'
 import type { BadgeId, Profile, SocialLink } from '@/lib/types'
@@ -40,9 +41,10 @@ export function ProfileCard({ profile, links, viewCount, badges = [], style = nu
     <div className={cn('w-full min-w-0 max-w-md rounded-3xl', style?.frame && 'feroxy-frame')} style={frameStyle}>
     <article
       style={fontFamily ? { fontFamily } : undefined}
-      className="w-full min-w-0 max-w-md overflow-hidden rounded-3xl border border-border bg-card/70 p-6 shadow-2xl shadow-background/60 backdrop-blur-xl sm:p-8"
+      className="relative w-full min-w-0 max-w-md overflow-hidden rounded-3xl border border-border bg-card/70 p-6 shadow-2xl shadow-background/60 backdrop-blur-xl sm:p-8"
     >
-      <header className="flex flex-col items-center gap-4 text-center">
+      {profile.effect && <ProfileEffect effect={profile.effect} />}
+      <header className="relative flex flex-col items-center gap-4 text-center">
         {profile.avatar_url && isVideoMedia(profile.avatar_url) ? (
           <video
             src={profile.avatar_url}
@@ -115,7 +117,7 @@ export function ProfileCard({ profile, links, viewCount, badges = [], style = nu
         <p className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
           <Eye className="h-3.5 w-3.5" aria-hidden="true" />
           <span className="sr-only">Profile views:</span>
-          <span className="tabular-nums">{viewCount.toLocaleString('tr-TR')}</span>
+          <span className="tabular-nums">{viewCount.toLocaleString('en-US')}</span>
         </p>
       </footer>
       {children}

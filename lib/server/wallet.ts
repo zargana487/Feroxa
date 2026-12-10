@@ -1,14 +1,14 @@
 import { randomInt, randomUUID } from 'node:crypto'
 import {
-  DAILY_REWARD,
   DAY_MS,
   DISCORD_REWARD,
   JUBBIO_INVITE_URL,
   MAX_LISTING_PRICE,
-  minimumListingPrice,
   PROFILE_REWARD,
   SHARE_REWARD,
+  dailyRewardFor,
   isProfileComplete,
+  minimumListingPrice,
   nextAvailableAt,
   sharedTodayNextAt,
 } from '@/lib/economy'
@@ -29,19 +29,14 @@ import {
   type Handle,
   type StoreState,
 } from '@/lib/server/profile-store'
+import { recordTransaction } from '@/lib/server/transactions'
 import type { Leaderboards, MarketListing, WalletSnapshot } from '@/lib/types'
 
-const MAX_TRANSACTIONS = 30
-
-export function recordTransaction(account: Account, amount: number, label: string): void {
-  account.coins += amount
-  const entry = { id: randomUUID(), amount, label, createdAt: new Date().toISOString() }
-  account.transactions = [entry, ...account.transactions].slice(0, MAX_TRANSACTIONS)
-}
+export { recordTransaction }
 
 function requireOwnedHandle(state: StoreState, account: Account, username: string): Handle {
   const handle = lookupHandle(state, username)
-  if (!handle || handle.ownerId !== account.id) throw new AccountError(404, 'Bu isim hesabında değil.')
+  if (!handle || handle.ownerId !== account.id) throw new AccountError(404, 'This handle is not on your account.')
   return handle
 }
 
@@ -72,16 +67,17 @@ export async function claimDailyReward(token: string): Promise<WalletSnapshot> {
   return mutateState((state) => {
     const account = requireAccountByToken(state, token)
     if (nextAvailableAt(account.dailyClaimedAt, DAY_MS)) {
-      throw new AccountError(409, 'Günlük ödül henüz hazır değil.')
+      throw new AccountError(409, 'The daily reward is not ready yet.')
     }
 
-    // 24 saat ile 48 saat arasında alınan ödül seriyi sürdürür; daha geç alınırsa seri 1'e döner.
+    // Claiming within 48 hours of the last claim continues the streak; a later claim restarts it at day 1.
     const keepsStreak =
       account.dailyClaimedAt !== null && Date.now() - Date.parse(account.dailyClaimedAt) <= 2 * DAY_MS
-    account.dailyStreak = keepsStreak ? (account.dailyStreak ?? 0) + 1 : 1
-    account.bestStreak = Math.max(account.bestStreak ?? 0, account.dailyStreak)
+    const streak = keepsStreak ? (account.dailyStreak ?? 0) + 1 : 1
+    account.dailyStreak = streak
+    account.bestStreak = Math.max(account.bestStreak ?? 0, streak)
     account.dailyClaimedAt = new Date().toISOString()
-    recordTransaction(account, DAILY_REWARD, `Günlük giriş ödülü (${account.dailyStreak}. gün serisi)`)
+    recordTransaction(account, dailyRewardFor(streak), `Daily login reward (day ${streak} of streak)`)
     return buildWallet(state, account)
   })
 }
@@ -90,13 +86,13 @@ export async function claimProfileReward(token: string): Promise<WalletSnapshot>
   return mutateState((state) => {
     const account = requireAccountByToken(state, token)
     const handle = findActiveHandle(state, account)
-    if (account.profileRewardClaimed) throw new AccountError(409, 'Bu ödül zaten alındı.')
+    if (account.profileRewardClaimed) throw new AccountError(409, 'This reward has already been claimed.')
     if (!isProfileComplete(handle.profile, handle.links)) {
-      throw new AccountError(422, 'Önce avatar, biyografi ve en az bir bağlantı ekle.')
+      throw new AccountError(422, 'Add an avatar, a bio, and at least one link first.')
     }
 
     account.profileRewardClaimed = true
-    recordTransaction(account, PROFILE_REWARD, 'Profil tamamlama ödülü')
+    recordTransaction(account, PROFILE_REWARD, 'Profile completion reward')
     return buildWallet(state, account)
   })
 }
@@ -105,11 +101,11 @@ export async function claimProfileReward(token: string): Promise<WalletSnapshot>
 export async function claimDiscordReward(token: string): Promise<WalletSnapshot> {
   return mutateState((state) => {
     const account = requireAccountByToken(state, token)
-    if (!JUBBIO_INVITE_URL) throw new AccountError(503, 'Jubbio sunucu bağlantısı henüz ayarlanmadı.')
-    if (account.discordRewardClaimed) throw new AccountError(409, 'Bu ödül zaten alındı.')
+    if (!JUBBIO_INVITE_URL) throw new AccountError(503, 'The Jubbio server link is not configured yet.')
+    if (account.discordRewardClaimed) throw new AccountError(409, 'This reward has already been claimed.')
 
     account.discordRewardClaimed = true
-    recordTransaction(account, DISCORD_REWARD, 'Jubbio sunucu katılım ödülü')
+    recordTransaction(account, DISCORD_REWARD, 'Jubbio server join reward')
     return buildWallet(state, account)
   })
 }
@@ -118,11 +114,11 @@ export async function claimShareReward(token: string): Promise<WalletSnapshot> {
   return mutateState((state) => {
     const account = requireAccountByToken(state, token)
     if (sharedTodayNextAt(account.shareClaimedAt)) {
-      throw new AccountError(409, 'Bugünkü paylaşım ödülünü zaten aldın.')
+      throw new AccountError(409, "You already claimed today's share reward.")
     }
 
     account.shareClaimedAt = new Date().toISOString()
-    recordTransaction(account, SHARE_REWARD, 'Profil paylaşım ödülü')
+    recordTransaction(account, SHARE_REWARD, 'Profile share reward')
     return buildWallet(state, account)
   })
 }
@@ -135,7 +131,7 @@ export async function listHandleForSale(token: string, username: string, price: 
     if (!Number.isInteger(price) || price < minimum || price > MAX_LISTING_PRICE) {
       throw new AccountError(
         422,
-        `Fiyat ${minimum.toLocaleString('tr-TR')} ile ${MAX_LISTING_PRICE.toLocaleString('tr-TR')} Jeton arasında olmalı.`,
+        `Price must be between ${minimum.toLocaleString('en-US')} and ${MAX_LISTING_PRICE.toLocaleString('en-US')} Coins.`,
       )
     }
 
@@ -168,18 +164,18 @@ export async function buyHandle(token: string, username: string): Promise<Wallet
   return mutateState((state) => {
     const buyer = requireAccountByToken(state, token)
     const handle = lookupHandle(state, username)
-    if (!handle || handle.listedPrice === null) throw new AccountError(404, 'Bu isim satışta değil.')
-    if (handle.ownerId === buyer.id) throw new AccountError(422, 'Kendi ismini satın alamazsın.')
+    if (!handle || handle.listedPrice === null) throw new AccountError(404, 'This handle is not for sale.')
+    if (handle.ownerId === buyer.id) throw new AccountError(422, 'You cannot buy your own handle.')
 
     const price = handle.listedPrice
     const seller = lookupAccount(state, handle.ownerId)
-    if (!seller) throw new AccountError(409, 'Satıcının hesabı bulunamadı.')
-    if (buyer.coins < price) throw new AccountError(402, 'Yeterli Jeton yok.')
+    if (!seller) throw new AccountError(409, 'The seller account was not found.')
+    if (buyer.coins < price) throw new AccountError(402, 'Not enough Coins.')
 
     handle.ownerId = buyer.id
     handle.listedPrice = null
-    recordTransaction(buyer, -price, `İsim satın alındı: @${username}`)
-    recordTransaction(seller, price, `İsim satıldı: @${username}`)
+    recordTransaction(buyer, -price, `Handle purchased: @${username}`)
+    recordTransaction(seller, price, `Handle sold: @${username}`)
     buyer.hasBoughtHandle = true
 
     if (seller.activeUsername === username) {

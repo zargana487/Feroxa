@@ -4,8 +4,8 @@ import { SiteFooter } from '@/components/layout/site-footer'
 import { SiteNav } from '@/components/layout/site-nav'
 
 export const metadata: Metadata = {
-  title: 'İsim Pazarı',
-  description: 'Jeton ile profil isimlerini satın al, kendi isimlerini sat.',
+  title: 'Handle Market',
+  description: 'Buy profile handles with Coins, or sell your own.',
 }
 
 export default function MarketPage() {

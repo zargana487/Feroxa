@@ -16,10 +16,10 @@ type CheckoutModalProps = {
 type TabId = 'card' | 'paypal' | 'papara' | 'crypto'
 
 const TABS: { id: TabId; label: string; icon: typeof CreditCard }[] = [
-  { id: 'card', label: 'Kart (Mastercard / Visa)', icon: CreditCard },
+  { id: 'card', label: 'Card (Mastercard / Visa)', icon: CreditCard },
   { id: 'paypal', label: 'PayPal', icon: Wallet },
   { id: 'papara', label: 'Papara', icon: Landmark },
-  { id: 'crypto', label: 'Kripto / Trust Wallet', icon: Bitcoin },
+  { id: 'crypto', label: 'Crypto / Trust Wallet', icon: Bitcoin },
 ]
 
 const INPUT =
@@ -108,21 +108,21 @@ export function CheckoutModal({ plan, onClose, onPaid }: CheckoutModalProps) {
         <header className="flex items-start justify-between gap-4 bg-[#2b2d31] px-5 py-4">
           <div>
             <h2 id="checkout-title" className="text-base font-semibold text-white">
-              Feroxy Satın Al
+              Buy Feroxy
             </h2>
-            <p className="text-sm text-[#b5bac1]">{`${config.label} · ${config.priceLabel} · +${config.bonus.toLocaleString('tr-TR')} Jeton`}</p>
+            <p className="text-sm text-[#b5bac1]">{`${config.label} · ${config.priceLabel} · +${config.bonus.toLocaleString('en-US')} Coins`}</p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Kapat"
+            aria-label="Close"
             className="rounded-lg p-1.5 text-[#b5bac1] transition hover:bg-[#3f4147] hover:text-white focus-visible:outline-2 focus-visible:outline-white"
           >
             <X className="h-5 w-5" aria-hidden="true" />
           </button>
         </header>
 
-        <div role="tablist" aria-label="Ödeme yöntemi" className="grid grid-cols-2 gap-1 border-b border-[#1e1f22] bg-[#2b2d31] px-3 pb-3 sm:grid-cols-4">
+        <div role="tablist" aria-label="Payment method" className="grid grid-cols-2 gap-1 border-b border-[#1e1f22] bg-[#2b2d31] px-3 pb-3 sm:grid-cols-4">
           {TABS.map(({ id, label, icon: Icon }) => (
             <button
               key={id}
@@ -174,9 +174,9 @@ function CardTab({ plan }: { plan: FeroxyPlanId }) {
 
   const errors = useMemo(
     () => ({
-      number: digits.length > 0 && !luhn(digits) ? 'Kart numarası geçersiz.' : '',
-      expiry: expiry.length > 0 && !expiryValid(expiry) ? 'Son kullanma tarihi geçersiz.' : '',
-      cvc: cvc.length > 0 && cvc.length < 3 ? 'CVC 3 haneli olmalı.' : '',
+      number: digits.length > 0 && !luhn(digits) ? 'Invalid card number.' : '',
+      expiry: expiry.length > 0 && !expiryValid(expiry) ? 'Invalid expiry date.' : '',
+      cvc: cvc.length > 0 && cvc.length < 3 ? 'CVC must be 3 digits.' : '',
     }),
     [digits, expiry, cvc],
   )
@@ -196,7 +196,7 @@ function CardTab({ plan }: { plan: FeroxyPlanId }) {
     event.preventDefault()
     if (!complete) return
     if (!checkoutUrl) {
-      setNotice('Kart ödemesi henüz etkinleştirilmedi. Şimdilik PayPal, Papara veya Kripto ile ödeyebilirsin.')
+      setNotice('Card payments are not enabled yet. For now, you can pay with PayPal, Papara, or crypto.')
       return
     }
     // Kart bilgileri hiçbir yere gönderilmez; ödeme sağlayıcının güvenli sayfasında tamamlanır.
@@ -207,7 +207,7 @@ function CardTab({ plan }: { plan: FeroxyPlanId }) {
     <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
       <div className="flex flex-col gap-1.5">
         <label htmlFor="cc-number" className="text-xs font-semibold uppercase tracking-wide text-[#b5bac1]">
-          Kart Numarası
+          Card number
         </label>
         <div className="relative">
           <input
@@ -230,7 +230,7 @@ function CardTab({ plan }: { plan: FeroxyPlanId }) {
       <div className="grid grid-cols-2 gap-3">
         <div className="flex flex-col gap-1.5">
           <label htmlFor="cc-exp" className="text-xs font-semibold uppercase tracking-wide text-[#b5bac1]">
-            Son Kullanma
+            Expiry
           </label>
           <input
             id="cc-exp"
@@ -264,19 +264,19 @@ function CardTab({ plan }: { plan: FeroxyPlanId }) {
 
       <div className="flex flex-col gap-1.5">
         <label htmlFor="cc-name" className="text-xs font-semibold uppercase tracking-wide text-[#b5bac1]">
-          Kart Üzerindeki İsim
+          Name on card
         </label>
-        <input id="cc-name" autoComplete="cc-name" value={name} onChange={(event) => setName(event.target.value)} placeholder="AD SOYAD" className={INPUT} />
+        <input id="cc-name" autoComplete="cc-name" value={name} onChange={(event) => setName(event.target.value)} placeholder="FULL NAME" className={INPUT} />
       </div>
 
       <SecurityNote>
-        Kart bilgilerin bu sitenin sunucusuna gönderilmez veya saklanmaz. Ödeme, Stripe / Lemon Squeezy gibi güvenli
-        ödeme sağlayıcısının sayfasında tamamlanır.
+        Your card details are not sent to or stored on this site. Payment is completed on the secure page of a payment
+        provider such as Stripe or Lemon Squeezy.
       </SecurityNote>
 
       <button type="submit" disabled={!complete} className={PRIMARY}>
         <CreditCard className="h-4 w-4" aria-hidden="true" />
-        {checkoutUrl ? `Güvenli Ödemeye Geç · ${config.priceLabel}` : `Öde · ${config.priceLabel}`}
+        {checkoutUrl ? `Continue to secure payment · ${config.priceLabel}` : `Pay · ${config.priceLabel}`}
       </button>
       {notice && (
         <p role="status" className="text-sm text-amber-300">
@@ -299,7 +299,7 @@ function ManualReport({ method, plan }: { method: 'paypal' | 'papara'; plan: Fer
     setPending(false)
     setState(
       result.ok
-        ? { ok: true, message: 'Bildirimin alındı. Ödeme doğrulanınca Feroxy ve Jetonların otomatik eklenir.' }
+        ? { ok: true, message: 'Notice received. Feroxy and your Coins will be added automatically once the payment is verified.' }
         : { ok: false, message: result.message },
     )
     if (result.ok) setReference('')
@@ -308,12 +308,12 @@ function ManualReport({ method, plan }: { method: 'paypal' | 'papara'; plan: Fer
   return (
     <form onSubmit={submit} className="flex flex-col gap-3 border-t border-[#1e1f22] pt-4">
       <label htmlFor={`ref-${method}`} className="text-xs font-semibold uppercase tracking-wide text-[#b5bac1]">
-        Ödemeyi yaptım — işlem numarası / gönderen bilgisi
+        I have paid — transaction ID / sender name
       </label>
-      <input id={`ref-${method}`} value={reference} onChange={(event) => setReference(event.target.value)} placeholder="İşlem no veya gönderen adı" className={INPUT} />
+      <input id={`ref-${method}`} value={reference} onChange={(event) => setReference(event.target.value)} placeholder="Transaction ID or sender name" className={INPUT} />
       <button type="submit" disabled={pending || reference.trim().length < 4} className={PRIMARY}>
         {pending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Check className="h-4 w-4" aria-hidden="true" />}
-        Ödeme Bildirimi Gönder
+        Submit payment notice
       </button>
       {state && (
         <p role="status" className={cn('text-sm', state.ok ? 'text-emerald-400' : 'text-red-400')}>
@@ -335,15 +335,15 @@ function PaypalTab({ plan }: { plan: FeroxyPlanId }) {
   return (
     <div className="flex flex-col gap-4">
       <p className="text-sm text-[#b5bac1]">
-        {`PayPal ile ${config.priceLabel} öde. Açıklamaya Feroxa Bot kullanıcı adını yazmayı unutma.`}
+        {`Pay ${config.priceLabel} with PayPal. Don't forget to write your Feroxa Bot username in the note.`}
       </p>
       {link ? (
         <a href={link} target="_blank" rel="noopener noreferrer" className={PRIMARY}>
-          PayPal ile Öde
+          Pay with PayPal
           <ExternalLink className="h-4 w-4" aria-hidden="true" />
         </a>
       ) : (
-        <p className="rounded-lg bg-[#2b2d31] p-3 text-sm text-amber-300">PayPal henüz yapılandırılmadı (NEXT_PUBLIC_PAYPAL_LINK).</p>
+        <p className="rounded-lg bg-[#2b2d31] p-3 text-sm text-amber-300">PayPal is not configured yet (NEXT_PUBLIC_PAYPAL_LINK).</p>
       )}
       {link && <ManualReport method="paypal" plan={plan} />}
     </div>
@@ -368,7 +368,7 @@ function CopyButton({ value, label }: { value: string; label: string }) {
       className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-[#4e5058] px-2.5 py-1.5 text-xs font-medium text-white transition hover:bg-[#6d6f78] focus-visible:outline-2 focus-visible:outline-white"
     >
       {copied ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : <Copy className="h-3.5 w-3.5" aria-hidden="true" />}
-      {copied ? 'Kopyalandı' : 'Kopyala'}
+      {copied ? 'Copied' : 'Copy'}
     </button>
   )
 }
@@ -380,21 +380,21 @@ function PaparaTab({ plan }: { plan: FeroxyPlanId }) {
   return (
     <div className="flex flex-col gap-4">
       <p className="text-sm text-[#b5bac1]">
-        {`Papara ile ${config.priceLabel}${tryAmount ? ` (≈ ${tryAmount.toLocaleString('tr-TR')} ₺)` : ''} gönder. Açıklamaya Feroxa Bot kullanıcı adını yaz.`}
+        {`Send ${config.priceLabel}${tryAmount ? ` (≈ ${tryAmount.toLocaleString('tr-TR')} ₺)` : ''} with Papara. Write your Feroxa Bot username in the note.`}
       </p>
       {PAPARA_NO ? (
         <>
           <div className="flex items-center justify-between gap-3 rounded-xl bg-[#2b2d31] p-4">
             <div className="flex min-w-0 flex-col">
-              <span className="text-xs uppercase tracking-wide text-[#b5bac1]">Papara No</span>
+              <span className="text-xs uppercase tracking-wide text-[#b5bac1]">Papara number</span>
               <span className="break-all font-mono text-lg font-semibold text-white">{PAPARA_NO}</span>
             </div>
-            <CopyButton value={PAPARA_NO} label="Papara numarasını kopyala" />
+            <CopyButton value={PAPARA_NO} label="Copy Papara number" />
           </div>
           <ManualReport method="papara" plan={plan} />
         </>
       ) : (
-        <p className="rounded-lg bg-[#2b2d31] p-3 text-sm text-amber-300">Papara henüz yapılandırılmadı (NEXT_PUBLIC_PAPARA_NO).</p>
+        <p className="rounded-lg bg-[#2b2d31] p-3 text-sm text-amber-300">Papara is not configured yet (NEXT_PUBLIC_PAPARA_NO).</p>
       )}
     </div>
   )
@@ -442,8 +442,8 @@ function CryptoTab({ plan, onPaid }: { plan: FeroxyPlanId; onPaid: () => void })
         <span className="flex h-12 w-12 items-center justify-center rounded-full bg-emerald-500/20 text-emerald-400">
           <Check className="h-6 w-6" aria-hidden="true" />
         </span>
-        <p className="text-base font-semibold text-white">Ödeme onaylandı!</p>
-        <p className="text-sm text-[#b5bac1]">{`Feroxy aktif ve +${config.bonus.toLocaleString('tr-TR')} Jeton hesabına eklendi.`}</p>
+        <p className="text-base font-semibold text-white">Payment confirmed!</p>
+        <p className="text-sm text-[#b5bac1]">{`Feroxy is active and +${config.bonus.toLocaleString('en-US')} Coins were added to your account.`}</p>
       </div>
     )
   }
@@ -453,12 +453,12 @@ function CryptoTab({ plan, onPaid }: { plan: FeroxyPlanId; onPaid: () => void })
   return (
     <div className="flex flex-col gap-4">
       <p className="text-sm text-[#b5bac1]">
-        {`${config.priceLabel} tutarını LTC veya BTC ile öde. Ödeme doğrudan Trust Wallet cüzdanımıza gider; onaylanınca Feroxy ve +${config.bonus.toLocaleString('tr-TR')} Jeton otomatik eklenir.`}
+        {`Pay ${config.priceLabel} in LTC or BTC. Payment goes directly to our Trust Wallet; once confirmed, Feroxy and +${config.bonus.toLocaleString('en-US')} Coins are added automatically.`}
       </p>
 
       {!invoice ? (
         <>
-          <div role="radiogroup" aria-label="Kripto para" className="grid grid-cols-2 gap-2">
+          <div role="radiogroup" aria-label="Cryptocurrency" className="grid grid-cols-2 gap-2">
             {(['ltc', 'btc'] as const).map((item) => (
               <button
                 key={item}
@@ -477,32 +477,32 @@ function CryptoTab({ plan, onPaid }: { plan: FeroxyPlanId; onPaid: () => void })
           </div>
           <button type="button" onClick={() => void create()} disabled={pending} className={PRIMARY}>
             {pending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-            Ödeme Adresi Oluştur
+            Create payment address
           </button>
         </>
       ) : (
         <div className="flex flex-col gap-3">
           <div className="flex items-center justify-between gap-3 rounded-xl bg-[#2b2d31] p-4">
             <div className="flex min-w-0 flex-col">
-              <span className="text-xs uppercase tracking-wide text-[#b5bac1]">Gönderilecek tutar</span>
+              <span className="text-xs uppercase tracking-wide text-[#b5bac1]">Amount to send</span>
               <span className="break-all font-mono text-lg font-semibold text-white">{`${invoice.amount} ${invoice.currency}`}</span>
             </div>
-            <CopyButton value={String(invoice.amount)} label="Tutarı kopyala" />
+            <CopyButton value={String(invoice.amount)} label="Copy amount" />
           </div>
           <div className="flex items-center justify-between gap-3 rounded-xl bg-[#2b2d31] p-4">
             <div className="flex min-w-0 flex-col">
-              <span className="text-xs uppercase tracking-wide text-[#b5bac1]">Cüzdan adresi</span>
+              <span className="text-xs uppercase tracking-wide text-[#b5bac1]">Wallet address</span>
               <span className="break-all font-mono text-sm text-white">{invoice.address}</span>
             </div>
-            <CopyButton value={invoice.address} label="Adresi kopyala" />
+            <CopyButton value={invoice.address} label="Copy address" />
           </div>
           <a href={uri} className={PRIMARY}>
             <Wallet className="h-4 w-4" aria-hidden="true" />
-            Trust Wallet / Cüzdanda Aç
+            Open in Trust Wallet / wallet
           </a>
           <p role="status" className="flex items-center gap-2 text-xs text-[#b5bac1]">
             <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-            Ödeme bekleniyor… Tam tutarı gönder; ağ onayından sonra bu pencere otomatik güncellenir.
+            Waiting for payment… Send the exact amount; this window updates automatically after network confirmation.
           </p>
         </div>
       )}

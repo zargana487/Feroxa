@@ -5,7 +5,7 @@ import { SiteNav } from '@/components/layout/site-nav'
 
 export const metadata: Metadata = {
   title: 'Feroxy',
-  description: 'Feroxy üyeliği: özel yazı tipleri, neon parlama, hareketli arka plan ve aylık evrimleşen rozet.',
+  description: 'Feroxy membership: custom fonts, neon glow, animated backgrounds, and a monthly evolving badge.',
 }
 
 export default function FeroxyRoute() {

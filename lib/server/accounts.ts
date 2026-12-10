@@ -1,19 +1,31 @@
-import { pbkdf2Sync, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto'
+import { createHmac, pbkdf2Sync, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto'
 import { isBackgroundPresetId } from '@/lib/backgrounds'
 import {
   computeBadges,
   DAY_MS,
+  INVITE_REWARD,
   isProfileComplete,
+  VIEW_MILESTONES,
   nextAvailableAt,
   sharedTodayNextAt,
   SHORT_HANDLE_MAX_LENGTH,
   START_COINS,
 } from '@/lib/economy'
 import { computeFeroxyStatus, type FeroxyStatus } from '@/lib/feroxy'
+import { visibleEffect } from '@/lib/effects'
 import { isAnimatedMedia } from '@/lib/media'
 import { createDefaultProfile, DEFAULT_OVERLAY_TEXT } from '@/lib/profile-defaults'
 import { getSocialPlatform, normalizeSocialUrl, type SocialPlatformId } from '@/lib/social-platforms'
-import { lookupHandle, mutateState, readState, type Account, type Handle, type StoreState } from '@/lib/server/profile-store'
+import {
+  lookupAccount,
+  lookupHandle,
+  mutateState,
+  readState,
+  type Account,
+  type Handle,
+  type StoreState,
+} from '@/lib/server/profile-store'
+import { recordTransaction } from '@/lib/server/transactions'
 import type { AccountSnapshot, BackgroundKind, BadgeId, Profile, SocialLink, TaskStatus, WalletSnapshot } from '@/lib/types'
 import {
   BIO_MAX_LENGTH,
@@ -158,6 +170,10 @@ function buildTaskStatus(account: Account, handle: Handle): TaskStatus {
     profileComplete: isProfileComplete(handle.profile, handle.links),
     profileRewardClaimed: account.profileRewardClaimed,
     discordRewardClaimed: account.discordRewardClaimed,
+    uniqueViews: handle.viewerHashes?.length ?? 0,
+    paidViewMilestones: handle.paidViewMilestones ?? [],
+    invitedCount: account.invitedCount ?? 0,
+    invitedCoins: account.invitedCoins ?? 0,
   }
 }
 
@@ -196,19 +212,30 @@ export function buildAccountSnapshot(state: StoreState, account: Account): Accou
 }
 
 function buildPublicSnapshot(state: StoreState, handle: Handle): AccountSnapshot {
-  const owner = Object.values(state.accounts).find((account) => account.id === handle.ownerId)
+  const owner = lookupAccount(state, handle.ownerId)
   const feroxyActive = owner ? accountFeroxy(owner).active : false
   return {
     // Görünüm özellikleri yalnızca aktif Feroxy üyeliği olan sahiplerde herkese gösterilir.
-    profile: feroxyActive ? handle.profile : { ...handle.profile, style: null },
+    profile: {
+      ...handle.profile,
+      style: feroxyActive ? handle.profile.style : null,
+      effect: visibleEffect(handle.profile.effect, feroxyActive),
+    },
     links: handle.links,
     badges: owner ? accountBadges(state, owner) : [],
     feroxyActive,
   }
 }
 
+// Only a keyed hash of the client address is stored, never the address itself.
+export function hashAddress(address: string | null): string | null {
+  if (!address) return null
+  const secret = process.env.VIEWER_HASH_SECRET || 'feroxabot-viewer-dedupe'
+  return createHmac('sha256', secret).update(address).digest('base64url')
+}
+
 function checkLength(fieldErrors: FieldErrors, key: string, value: string, max: number): void {
-  if (value.length > max) fieldErrors[key] = `En fazla ${max} karakter kullanabilirsin.`
+  if (value.length > max) fieldErrors[key] = `Use at most ${max} characters.`
 }
 
 function isImageSource(value: string): boolean {
@@ -317,8 +344,14 @@ export async function getAccountByToken(token: string): Promise<AccountSnapshot 
   return account ? buildAccountSnapshot(state, account) : null
 }
 
-export async function getPublicAccount(username: string, countView: boolean): Promise<AccountSnapshot | null> {
-  if (!countView) {
+export type PublicViewRequest = {
+  countView: boolean
+  viewerToken: string | null
+  addressHash: string | null
+}
+
+export async function getPublicAccount(username: string, view: PublicViewRequest): Promise<AccountSnapshot | null> {
+  if (!view.countView) {
     const state = await readState()
     const handle = lookupHandle(state, username)
     return handle ? buildPublicSnapshot(state, handle) : null
@@ -327,9 +360,33 @@ export async function getPublicAccount(username: string, countView: boolean): Pr
   return mutateState((state) => {
     const handle = lookupHandle(state, username)
     if (!handle) return null
-    handle.profile = { ...handle.profile, view_count: handle.profile.view_count + 1 }
+
+    // Owners never inflate their own profile by viewing it.
+    const viewer = view.viewerToken ? findAccountByToken(state, view.viewerToken) : undefined
+    const viewingOwnProfile = viewer?.id === handle.ownerId
+    if (!viewingOwnProfile && view.addressHash) recordUniqueView(state, handle, view.addressHash)
     return buildPublicSnapshot(state, handle)
   })
+}
+
+// Each visitor address counts once per profile. Milestone rewards are paid to the handle owner on the first crossing.
+function recordUniqueView(state: StoreState, handle: Handle, addressHash: string): void {
+  const viewers = handle.viewerHashes ?? []
+  if (viewers.includes(addressHash)) return
+
+  viewers.push(addressHash)
+  handle.viewerHashes = viewers
+  handle.profile = { ...handle.profile, view_count: handle.profile.view_count + 1 }
+
+  const owner = lookupAccount(state, handle.ownerId)
+  if (!owner) return
+  const paid = handle.paidViewMilestones ?? []
+  handle.paidViewMilestones = paid
+  for (const milestone of VIEW_MILESTONES) {
+    if (viewers.length < milestone.views || paid.includes(milestone.views)) continue
+    paid.push(milestone.views)
+    recordTransaction(owner, milestone.reward, `Unique profile view milestone: ${milestone.views}`)
+  }
 }
 
 export async function isUsernameAvailable(username: string): Promise<boolean> {
@@ -337,11 +394,15 @@ export async function isUsernameAvailable(username: string): Promise<boolean> {
   return lookupHandle(state, username) === undefined
 }
 
-export async function registerAccount(body: unknown): Promise<{ token: string; account: AccountSnapshot }> {
+export async function registerAccount(
+  body: unknown,
+  addressHash: string | null,
+): Promise<{ token: string; account: AccountSnapshot }> {
   const email = readField(body, 'email').trim().toLowerCase()
   const username = normalizeUsername(readField(body, 'username'))
   const password = readField(body, 'password')
   const confirmPassword = readField(body, 'confirmPassword')
+  const referrerName = normalizeUsername(readField(body, 'ref'))
 
   return mutateState((state) => {
     const fieldErrors: FieldErrors = {}
@@ -399,8 +460,24 @@ export async function registerAccount(body: unknown): Promise<{ token: string; a
       friendRequests: [],
       sentRequests: [],
       processedPayments: [],
+      signupAddressHash: addressHash,
+      referredBy: null,
+      invitedCount: 0,
+      invitedCoins: 0,
     }
+    // A reward needs a verifiable address; a second signup from the same address earns the inviter nothing.
+    const isFirstSignupFromAddress =
+      addressHash !== null && !Object.values(state.accounts).some((item) => item.signupAddressHash === addressHash)
     state.accounts[accountId] = account
+
+    const referrer = referrerName ? lookupHandle(state, referrerName) : undefined
+    const inviter = referrer ? lookupAccount(state, referrer.ownerId) : undefined
+    if (inviter && isFirstSignupFromAddress) {
+      inviter.invitedCount = (inviter.invitedCount ?? 0) + 1
+      inviter.invitedCoins = (inviter.invitedCoins ?? 0) + INVITE_REWARD
+      recordTransaction(inviter, INVITE_REWARD, `Invite reward: @${username}`)
+      account.referredBy = inviter.id
+    }
     state.handles[username] = {
       username,
       ownerId: accountId,

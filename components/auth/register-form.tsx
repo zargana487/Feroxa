@@ -34,27 +34,27 @@ export function RegisterForm() {
       <TextField
         name="email"
         type="email"
-        label="E-posta"
+        label="Email"
         autoComplete="email"
         defaultValue={state?.email}
         error={state?.fieldErrors?.email}
       />
       <PasswordField
         name="password"
-        label="Şifre"
+        label="Password"
         autoComplete="new-password"
-        hint="En az 8 karakter. Sadece senin bileceğin bir şifre seç."
+        hint="At least 8 characters. Choose a password only you will know."
         error={state?.fieldErrors?.password}
       />
       <PasswordField
         name="confirmPassword"
-        label="Şifreyi onayla"
+        label="Confirm password"
         autoComplete="new-password"
         error={state?.fieldErrors?.confirmPassword}
       />
       {state?.error && <FormAlert tone="error">{state.error}</FormAlert>}
-      <SubmitButton pendingLabel="Hesap oluşturuluyor" className="w-full">
-        Hesap oluştur
+      <SubmitButton pendingLabel="Creating account" className="w-full">
+        Create account
       </SubmitButton>
     </form>
   )

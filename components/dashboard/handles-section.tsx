@@ -32,12 +32,12 @@ export function HandlesSection({ wallet, onChanged }: HandlesSectionProps) {
   return (
     <div className="flex flex-col gap-6">
       <p className="text-sm text-muted-foreground">
-        Sahip olduğun isimler burada. Aktif olanın profili sitede görünür. Satış fiyatı en az 5.000 Jeton; 2
-        karakterlik nadir isimlerde en az 250.000 Jeton (değerleri 250K–500K+).
+        Your handles are listed here. The active one appears on your public profile. Sale prices start at 5,000 Coins;
+        2-character rare handles start at 250,000 Coins.
       </p>
 
       {wallet.handles.length === 0 ? (
-        <p className="text-sm text-muted-foreground">Henüz bir ismin yok.</p>
+        <p className="text-sm text-muted-foreground">You do not have any handles yet.</p>
       ) : (
         <ul className="flex flex-col gap-3">
           {wallet.handles.map((handle) => (
@@ -72,30 +72,32 @@ function HandleRow({ handle, onAction }: { handle: HandleSummary; onAction: Perf
         <AtSign className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
         <span className="font-semibold">{handle.username}</span>
         {handle.isActive && (
-          <span className="rounded-full bg-primary px-2 py-0.5 text-xs font-medium text-primary-foreground">Aktif</span>
+          <span className="rounded-full bg-primary px-2 py-0.5 text-xs font-medium text-primary-foreground">Active</span>
         )}
         {handle.username.length <= RARE_HANDLE_LENGTH && (
-          <span className="rounded-full border border-amber-500/50 px-2 py-0.5 text-xs text-amber-300">Nadir isim</span>
+          <span className="rounded-full border border-amber-500/50 px-2 py-0.5 text-xs text-amber-300">Rare</span>
         )}
         {isListed && (
-          <span className="text-xs text-muted-foreground">{`Satışta: ${handle.listedPrice?.toLocaleString('tr-TR')} Jeton`}</span>
+          <span className="text-xs text-muted-foreground">
+            {`For sale: ${handle.listedPrice?.toLocaleString('en-US')} Coins`}
+          </span>
         )}
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
         {!handle.isActive && (
           <button type="button" className={BUTTON_CLASS} onClick={() => void onAction('switch', { username: handle.username })}>
-            Aktif yap
+            Make active
           </button>
         )}
         {isListed ? (
           <button type="button" className={BUTTON_CLASS} onClick={() => void onAction('unlist', { username: handle.username })}>
-            Satıştan kaldır
+            Remove from sale
           </button>
         ) : (
           <form onSubmit={submitListing} className="flex flex-wrap items-center gap-2">
             <label htmlFor={priceInputId} className="sr-only">
-              {`@${handle.username} için Jeton fiyatı`}
+              {`Coin price for @${handle.username}`}
             </label>
             <input
               id={priceInputId}
@@ -105,11 +107,11 @@ function HandleRow({ handle, onAction }: { handle: HandleSummary; onAction: Perf
               max={MAX_LISTING_PRICE}
               value={price}
               onChange={(event) => setPrice(event.target.value)}
-              placeholder={`En az ${minimum.toLocaleString('tr-TR')}`}
+              placeholder={`Min ${minimum.toLocaleString('en-US')}`}
               className={INPUT_CLASS}
             />
             <button type="submit" className={BUTTON_CLASS}>
-              Satışa çıkar
+              List for sale
             </button>
           </form>
         )}

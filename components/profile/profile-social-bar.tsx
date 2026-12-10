@@ -48,46 +48,46 @@ export function ProfileSocialBar({ username }: ProfileSocialBarProps) {
           className={cn(BUTTON, social.liked && 'border-pink-500/60 bg-pink-500/10 text-pink-300')}
         >
           <Heart className={cn('h-4 w-4', social.liked && 'fill-pink-400 text-pink-400')} aria-hidden="true" />
-          {social.liked ? 'Beğenildi' : 'Beğen'}
-          <span className="tabular-nums text-muted-foreground">{social.likeCount.toLocaleString('tr-TR')}</span>
+          {social.liked ? 'Liked' : 'Like'}
+          <span className="tabular-nums text-muted-foreground">{social.likeCount.toLocaleString('en-US')}</span>
         </button>
 
         {friendState === 'friends' && (
           <span className={cn(BUTTON, 'cursor-default text-emerald-300 hover:bg-transparent')}>
             <Check className="h-4 w-4" aria-hidden="true" />
-            Arkadaşsınız
+            You are friends
           </span>
         )}
         {friendState === 'sent' && (
           <span className={cn(BUTTON, 'cursor-default text-muted-foreground hover:bg-transparent')}>
             <Clock className="h-4 w-4" aria-hidden="true" />
-            İstek gönderildi
+            Request sent
           </span>
         )}
         {friendState === 'received' && (
           <Link href="/dashboard?bolum=arkadaslar" className={cn(BUTTON, 'text-sky-300')}>
             <Users className="h-4 w-4" aria-hidden="true" />
-            İsteği panelde yanıtla
+            Respond in dashboard
           </Link>
         )}
-        {(friendState === 'none') && (
+        {friendState === 'none' && (
           <button type="button" onClick={() => void act('friend_request')} disabled={pending} className={BUTTON}>
             <UserPlus className="h-4 w-4" aria-hidden="true" />
-            Arkadaş Ekle
+            Add friend
           </button>
         )}
 
         <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
           <Users className="h-3.5 w-3.5" aria-hidden="true" />
-          <span className="tabular-nums">{social.friendCount.toLocaleString('tr-TR')}</span> arkadaş
+          <span className="tabular-nums">{social.friendCount.toLocaleString('en-US')}</span> friends
         </span>
       </div>
 
       {!social.signedIn && (
         <p className="text-xs text-muted-foreground">
-          Beğenmek ve arkadaş eklemek için{' '}
+          To like and add friends,{' '}
           <Link href="/login" className="underline underline-offset-2 hover:text-foreground">
-            giriş yap
+            sign in
           </Link>
           .
         </p>

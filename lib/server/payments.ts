@@ -41,11 +41,11 @@ export function parseOrderId(orderId: unknown): { accountId: string; plan: Ferox
 }
 
 export async function createCryptoInvoice(token: string, planInput: string, coin: string): Promise<CryptoInvoice> {
-  if (!isFeroxyPlanId(planInput)) throw new AccountError(400, 'Geçersiz plan.')
-  if (!isCryptoCoin(coin)) throw new AccountError(400, 'Yalnızca LTC ve BTC desteklenir.')
+  if (!isFeroxyPlanId(planInput)) throw new AccountError(400, 'Invalid plan.')
+  if (!isCryptoCoin(coin)) throw new AccountError(400, 'Only LTC and BTC are supported.')
 
   const apiKey = process.env.NOWPAYMENTS_API_KEY
-  if (!apiKey) throw new AccountError(503, 'Kripto ödemesi henüz yapılandırılmadı.')
+  if (!apiKey) throw new AccountError(503, 'Crypto payments are not configured yet.')
 
   const state = await readState()
   const account = requireAccountByToken(state, token)
@@ -67,7 +67,7 @@ export async function createCryptoInvoice(token: string, planInput: string, coin
   const data = (await response.json().catch(() => ({}))) as Record<string, unknown>
   if (!response.ok || typeof data.pay_address !== 'string') {
     console.error('NOWPayments payment creation failed:', response.status, data)
-    throw new AccountError(502, 'Ödeme oluşturulamadı. Biraz sonra tekrar dene.')
+    throw new AccountError(502, 'Could not create the payment. Try again shortly.')
   }
 
   return {
@@ -138,17 +138,17 @@ export async function submitManualPayment(
   planInput: string,
   reference: string,
 ): Promise<void> {
-  if (method !== 'paypal' && method !== 'papara') throw new AccountError(400, 'Geçersiz ödeme yöntemi.')
-  if (!isFeroxyPlanId(planInput)) throw new AccountError(400, 'Geçersiz plan.')
+  if (method !== 'paypal' && method !== 'papara') throw new AccountError(400, 'Invalid payment method.')
+  if (!isFeroxyPlanId(planInput)) throw new AccountError(400, 'Invalid plan.')
   const paymentMethod: 'paypal' | 'papara' = method
   const cleaned = reference.trim().slice(0, 120)
-  if (cleaned.length < 4) throw new AccountError(422, 'İşlem numarasını veya gönderen bilgisini gir.')
+  if (cleaned.length < 4) throw new AccountError(422, 'Enter a transaction ID or sender name.')
 
   await mutateState((state) => {
     const account = requireAccountByToken(state, token)
     const list = state.paymentRequests ?? []
     const pending = list.filter((item) => item.accountId === account.id && item.status === 'pending')
-    if (pending.length >= 3) throw new AccountError(429, 'Bekleyen ödeme bildirimlerin zaten var.')
+    if (pending.length >= 3) throw new AccountError(429, 'You already have pending payment notices.')
 
     state.paymentRequests = [
       ...list,

@@ -1,9 +1,9 @@
 import { getSessionToken } from '@/lib/local-store'
 import type { FeroxyPlanId, ProfileStyle } from '@/lib/feroxy'
 
-const SESSION_MISSING = 'Oturum bulunamadı. Tekrar giriş yap.'
-const NETWORK_ERROR = 'Sunucuya ulaşılamadı. Tekrar dene.'
-const UNKNOWN_ERROR = 'Bir şeyler ters gitti. Tekrar dene.'
+const SESSION_MISSING = 'Session not found. Sign in again.'
+const NETWORK_ERROR = 'Could not reach the server. Try again.'
+const UNKNOWN_ERROR = 'Something went wrong. Try again.'
 
 export type ClientResult<T> = { ok: true; data: T } | { ok: false; message: string }
 

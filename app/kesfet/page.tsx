@@ -4,8 +4,8 @@ import { SiteFooter } from '@/components/layout/site-footer'
 import { SiteNav } from '@/components/layout/site-nav'
 
 export const metadata: Metadata = {
-  title: 'Keşfet',
-  description: 'En çok görüntülenen profiller ve en zengin Jeton sahipleri.',
+  title: 'Discover',
+  description: 'The most viewed profiles and the richest Coins holders.',
 }
 
 export default function DiscoverPage() {
@@ -14,9 +14,9 @@ export default function DiscoverPage() {
       <SiteNav />
       <main className="mx-auto flex w-full max-w-4xl flex-col gap-8 px-4 py-10 sm:px-6">
         <header className="flex flex-col gap-2">
-          <h1 className="text-2xl font-semibold tracking-tight">Keşfet</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">Discover</h1>
           <p className="text-sm text-muted-foreground">
-            En çok görüntülenen profiller, en zengin Jeton sahipleri ve kazanılan rozetler.
+            Most viewed profiles, richest Coins holders, and earned badges.
           </p>
         </header>
         <DiscoverBoard />

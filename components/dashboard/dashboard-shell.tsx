@@ -15,14 +15,18 @@ import {
   Trophy,
   UserRound,
   Users,
+  Wand2,
+  Film,
 } from 'lucide-react'
 import { BackgroundSection } from '@/components/dashboard/background-section'
+import { EffectsSection } from '@/components/dashboard/effects-section'
 import { FeroxySection } from '@/components/dashboard/feroxy-section'
 import { FriendsSection } from '@/components/dashboard/friends-section'
 import { HandlesSection } from '@/components/dashboard/handles-section'
 import { MusicSection } from '@/components/dashboard/music-section'
 import { ProfileSection } from '@/components/dashboard/profile-section'
 import { ShareLink } from '@/components/dashboard/share-link'
+import { WrappedSection } from '@/components/dashboard/wrapped-section'
 import { SocialsSection } from '@/components/dashboard/socials-section'
 import { TasksSection } from '@/components/dashboard/tasks-section'
 import { CoinBalance } from '@/components/economy/coin-balance'
@@ -39,6 +43,8 @@ const SECTIONS = [
   { id: 'handles', label: 'My Handles', icon: AtSign },
   { id: 'friends', label: 'Friends & Requests', icon: Users },
   { id: 'feroxy', label: 'Feroxy', icon: Sparkles },
+  { id: 'effects', label: 'Effects', icon: Wand2 },
+  { id: 'wrapped', label: 'Wrapped', icon: Film },
 ] as const
 
 type SectionId = (typeof SECTIONS)[number]['id']
@@ -161,6 +167,10 @@ export function DashboardShell({ account, onSaved, onEconomyChanged, onSignOut }
           {activeSection === 'feroxy' && (
             <FeroxySection wallet={wallet} profile={profile} onChanged={onEconomyChanged} />
           )}
+          {activeSection === 'effects' && (
+            <EffectsSection wallet={wallet} profile={profile} onChanged={onEconomyChanged} />
+          )}
+          {activeSection === 'wrapped' && <WrappedSection profile={profile} links={links} wallet={wallet} />}
         </section>
       </div>
     </div>

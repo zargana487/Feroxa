@@ -1,4 +1,5 @@
 import { DAY_MS } from '@/lib/economy'
+import { isProfileEffectId, visibleEffect } from '@/lib/effects'
 import {
   DEFAULT_PROFILE_STYLE,
   FEROXY_PLANS,
@@ -45,13 +46,13 @@ export function activatePaidPlan(account: Account, plan: FeroxyPlanId, source: s
 
 export async function buyFeroxyWithJeton(token: string, planId: string): Promise<WalletSnapshot> {
   const plan = JETON_FEROXY_PLANS.find((item) => item.id === planId)
-  if (!plan) throw new AccountError(400, 'Geçersiz Feroxy paketi.')
+  if (!plan) throw new AccountError(400, 'Invalid Feroxy package.')
 
   return mutateState((state) => {
     const account = requireAccountByToken(state, token)
-    if (account.coins < plan.cost) throw new AccountError(402, 'Yeterli Jeton yok.')
+    if (account.coins < plan.cost) throw new AccountError(402, 'Not enough Coins.')
 
-    recordTransaction(account, -plan.cost, `${plan.label} satın alındı`)
+    recordTransaction(account, -plan.cost, `${plan.label} purchased`)
     grantFeroxyDays(account, plan.days, 'jeton')
     return buildWallet(state, account)
   })
@@ -67,16 +68,16 @@ export async function updateProfileStyle(token: string, body: unknown): Promise<
   return mutateState((state) => {
     const account = requireAccountByToken(state, token)
     if (!accountFeroxy(account).active) {
-      throw new AccountError(403, 'Bu özellikler için aktif Feroxy üyeliği gerekir.')
+      throw new AccountError(403, 'An active Feroxy membership is required for these features.')
     }
 
     const fontValue = source.font
     if (fontValue !== null && fontValue !== undefined && fontValue !== '' && !isProfileFontId(fontValue)) {
-      throw new AccountError(422, 'Geçersiz yazı tipi.')
+      throw new AccountError(422, 'Invalid font.')
     }
     for (const key of ['glowColor', 'frameColor', 'cursorColor']) {
       if (source[key] !== undefined && !isHexColor(source[key])) {
-        throw new AccountError(422, 'Renkler #RRGGBB biçiminde olmalı.')
+        throw new AccountError(422, 'Colors must use #RRGGBB format.')
       }
     }
 
@@ -93,5 +94,22 @@ export async function updateProfileStyle(token: string, body: unknown): Promise<
     }
     handle.profile = { ...handle.profile, style }
     return style
+  })
+}
+
+// Empty value clears the effect. Premium effects are rejected for accounts without an active Feroxy membership.
+export async function setProfileEffect(token: string, value: string): Promise<WalletSnapshot> {
+  if (value !== '' && !isProfileEffectId(value)) throw new AccountError(422, 'Invalid effect.')
+
+  return mutateState((state) => {
+    const account = requireAccountByToken(state, token)
+    const effect = isProfileEffectId(value) ? value : null
+    if (effect && visibleEffect(effect, accountFeroxy(account).active) === null) {
+      throw new AccountError(403, 'This effect requires an active Feroxy membership.')
+    }
+
+    const handle = findActiveHandle(state, account)
+    handle.profile = { ...handle.profile, effect }
+    return buildWallet(state, account)
   })
 }

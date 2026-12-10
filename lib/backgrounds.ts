@@ -1,10 +1,10 @@
 export const BACKGROUND_PRESETS = [
-  { id: 'midnight', label: 'Gece yarısı', css: '#000000' },
+  { id: 'midnight', label: 'Midnight', css: '#000000' },
   { id: 'graphite', label: 'Grafit', css: '#09090b' },
-  { id: 'slate-fade', label: 'Kül geçişi', css: 'linear-gradient(160deg, #18181b 0%, #000000 70%)' },
-  { id: 'indigo-night', label: 'İndigo gecesi', css: 'linear-gradient(160deg, #1e1b4b 0%, #000000 75%)' },
-  { id: 'emerald-night', label: 'Zümrüt gecesi', css: 'linear-gradient(160deg, #052e16 0%, #000000 75%)' },
-  { id: 'rose-night', label: 'Gül gecesi', css: 'linear-gradient(160deg, #4c0519 0%, #000000 75%)' },
+  { id: 'slate-fade', label: 'Ash fade', css: 'linear-gradient(160deg, #18181b 0%, #000000 70%)' },
+  { id: 'indigo-night', label: 'Indigo night', css: 'linear-gradient(160deg, #1e1b4b 0%, #000000 75%)' },
+  { id: 'emerald-night', label: 'Emerald night', css: 'linear-gradient(160deg, #052e16 0%, #000000 75%)' },
+  { id: 'rose-night', label: 'Rose night', css: 'linear-gradient(160deg, #4c0519 0%, #000000 75%)' },
 ] as const
 
 export type BackgroundPreset = (typeof BACKGROUND_PRESETS)[number]

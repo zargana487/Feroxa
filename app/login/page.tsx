@@ -5,7 +5,7 @@ import { LoginForm } from '@/components/auth/login-form'
 import { FormAlert } from '@/components/forms/form-fields'
 
 export const metadata: Metadata = {
-  title: 'Giriş yap',
+  title: 'Sign in',
 }
 
 type LoginPageProps = {
@@ -17,13 +17,13 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
 
   return (
     <AuthCard
-      title="Tekrar hoş geldin"
-      description="Biyografi sayfanı düzenlemek için giriş yap."
+      title="Welcome back"
+      description="Sign in to edit your bio page."
       footer={
         <>
-          Hesabın yok mu?{' '}
+          No account yet?{' '}
           <Link href="/register" className="font-medium text-foreground underline-offset-4 hover:underline">
-            Hesap oluştur
+            Create account
           </Link>
         </>
       }
@@ -31,7 +31,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
       {error === 'confirmation' && (
         <div className="mb-5">
           <FormAlert tone="error">
-            E-postanı doğrulayamadık. Giriş yap veya yeni bir bağlantı almak için tekrar kayıt ol.
+            We could not verify your email. Sign in, or register again to get a new link.
           </FormAlert>
         </div>
       )}

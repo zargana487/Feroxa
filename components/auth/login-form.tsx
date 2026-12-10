@@ -30,20 +30,20 @@ export function LoginForm() {
       <TextField
         name="email"
         type="email"
-        label="E-posta"
+        label="Email"
         autoComplete="email"
         defaultValue={state?.email}
         error={state?.fieldErrors?.email}
       />
       <PasswordField
         name="password"
-        label="Şifre"
+        label="Password"
         autoComplete="current-password"
         error={state?.fieldErrors?.password}
       />
       {state?.error && <FormAlert tone="error">{state.error}</FormAlert>}
-      <SubmitButton pendingLabel="Giriş yapılıyor" className="w-full">
-        Giriş yap
+      <SubmitButton pendingLabel="Signing in" className="w-full">
+        Sign in
       </SubmitButton>
     </form>
   )

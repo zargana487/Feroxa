@@ -4,8 +4,8 @@ import { SiteFooter } from '@/components/layout/site-footer'
 import { SiteNav } from '@/components/layout/site-nav'
 
 export const metadata: Metadata = {
-  title: 'Görevler',
-  description: 'Günlük ödülleri topla, görevleri tamamla ve Jeton kazan.',
+  title: 'Quests',
+  description: 'Collect daily rewards, complete quests, and earn Coins.',
 }
 
 export default function TasksRoute() {

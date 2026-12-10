@@ -1,7 +1,7 @@
 import { DEFAULT_BACKGROUND_ID } from '@/lib/backgrounds'
 import type { Profile } from '@/lib/types'
 
-export const DEFAULT_OVERLAY_TEXT = 'girmek için tıkla...'
+export const DEFAULT_OVERLAY_TEXT = 'click to enter...'
 export const LEGACY_OVERLAY_TEXT = 'Girmek için tıkla'
 
 export function createDefaultProfile(id: string, username: string): Profile {
