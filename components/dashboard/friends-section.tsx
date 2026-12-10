@@ -51,7 +51,7 @@ export function FriendsSection() {
         ))}
       </Group>
 
-      <Group title={`Arkadaşlarım (${data.friends.length})`} empty="Henüz arkadaşın yok. Profillerde “Arkadaş Ekle”ye bas.">
+        <Group title={`Friends (${data.friends.length})`} empty="No friends yet. Press “Add friend” on a profile.">
         {data.friends.map((person) => (
           <PersonRow key={person.accountId} person={person}>
             <button type="button" disabled={pending} onClick={() => void act('friend_remove', person.accountId)} className={BUTTON}>

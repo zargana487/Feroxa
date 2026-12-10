@@ -32,13 +32,13 @@ import type { AccountSnapshot } from '@/lib/local-store'
 import { cn } from '@/lib/utils'
 
 const SECTIONS = [
-  { id: 'profile', label: 'Profil', icon: UserRound },
-  { id: 'background', label: 'Arka plan', icon: Palette },
-  { id: 'music', label: 'Müzik', icon: Music },
-  { id: 'socials', label: 'Bağlantılar', icon: Share2 },
-  { id: 'tasks', label: 'Görevler', icon: Gift },
-  { id: 'handles', label: 'İsimlerim', icon: AtSign },
-  { id: 'friends', label: 'Arkadaşlarım & İstekler', icon: Users },
+  { id: 'profile', label: 'Profile', icon: UserRound },
+  { id: 'background', label: 'Background', icon: Palette },
+  { id: 'music', label: 'Music', icon: Music },
+  { id: 'socials', label: 'Links', icon: Share2 },
+  { id: 'tasks', label: 'Quests', icon: Gift },
+  { id: 'handles', label: 'My Handles', icon: AtSign },
+  { id: 'friends', label: 'Friends & Requests', icon: Users },
   { id: 'feroxy', label: 'Feroxy', icon: Sparkles },
 ] as const
 
@@ -63,14 +63,14 @@ export function DashboardShell({ account, onSaved, onEconomyChanged, onSignOut }
     if (requested === 'arkadaslar') setActiveSection('friends')
     if (requested === 'feroxy') setActiveSection('feroxy')
   }, [])
-  const activeLabel = SECTIONS.find((section) => section.id === activeSection)?.label ?? 'Profil'
+  const activeLabel = SECTIONS.find((section) => section.id === activeSection)?.label ?? 'Profile'
 
   return (
     <div className="min-h-dvh bg-background text-foreground">
       <header className="border-b border-border">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-4 sm:px-6">
           <div className="flex min-w-0 flex-col gap-2">
-            <h1 className="text-base font-semibold">Panel</h1>
+            <h1 className="text-base font-semibold">Dashboard</h1>
             <ShareLink username={profile.username} />
             {wallet.feroxy.tier && wallet.feroxy.active && wallet.feroxy.daysToNext !== null && !wallet.feroxy.manualTier && (
               <button
@@ -78,7 +78,7 @@ export function DashboardShell({ account, onSaved, onEconomyChanged, onSignOut }
                 onClick={() => setActiveSection('feroxy')}
                 className="w-fit text-left text-xs text-fuchsia-300 hover:underline"
               >
-                {`Sonraki Feroxy rozeti için ${wallet.feroxy.daysToNext} gün kaldı`}
+                {`${wallet.feroxy.daysToNext} days until your next Feroxy badge`}
               </button>
             )}
           </div>
@@ -86,7 +86,7 @@ export function DashboardShell({ account, onSaved, onEconomyChanged, onSignOut }
             <CoinBalance coins={wallet.coins} />
             <Link href="/market" className={HEADER_LINK_CLASS}>
               <Store className="h-4 w-4" aria-hidden="true" />
-              İsim Pazarı
+              Handle Market
             </Link>
             <Link href="/feroxy" className={HEADER_LINK_CLASS}>
               <Sparkles className="h-4 w-4" aria-hidden="true" />
@@ -94,11 +94,11 @@ export function DashboardShell({ account, onSaved, onEconomyChanged, onSignOut }
             </Link>
             <Link href="/oyunlar" className={HEADER_LINK_CLASS}>
               <Dices className="h-4 w-4" aria-hidden="true" />
-              Oyunlar
+              Games
             </Link>
             <Link href="/kesfet" className={HEADER_LINK_CLASS}>
               <Trophy className="h-4 w-4" aria-hidden="true" />
-              Keşfet
+              Explore
             </Link>
             <Link
               href={`/${profile.username}`}
@@ -106,7 +106,7 @@ export function DashboardShell({ account, onSaved, onEconomyChanged, onSignOut }
               rel="noopener noreferrer"
               className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
-              Canlı önizleme
+              Live Preview
               <ExternalLink className="h-4 w-4" aria-hidden="true" />
             </Link>
             <button
@@ -115,14 +115,14 @@ export function DashboardShell({ account, onSaved, onEconomyChanged, onSignOut }
               className={cn(HEADER_LINK_CLASS, 'hover:bg-secondary')}
             >
               <LogOut className="h-4 w-4" aria-hidden="true" />
-              Çıkış yap
+              Log out
             </button>
           </div>
         </div>
       </header>
 
       <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-6 sm:px-6 md:flex-row md:py-10">
-        <nav aria-label="Panel bölümleri" className="min-w-0 md:w-56 md:shrink-0">
+        <nav aria-label="Dashboard sections" className="min-w-0 md:w-56 md:shrink-0">
           <ul className="flex gap-2 overflow-x-auto pb-1 md:flex-col md:overflow-visible md:pb-0">
             {SECTIONS.map(({ id, label, icon: Icon }) => {
               const isActive = id === activeSection

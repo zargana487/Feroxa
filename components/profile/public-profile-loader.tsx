@@ -16,14 +16,14 @@ export function PublicProfileLoader({ username }: PublicProfileLoaderProps) {
   })
 
   if (data === undefined) {
-    return <FullScreenSpinner label="Profil yükleniyor..." />
+    return <FullScreenSpinner label="Loading profile..." />
   }
 
   if (data === null) {
     return (
       <main className="flex min-h-dvh flex-col items-center justify-center gap-3 bg-black px-6 text-center">
-        <h1 className="text-xl font-semibold">Profil bulunamadı</h1>
-        <p className="max-w-full break-all text-sm text-muted-foreground">@{username} adında bir profil yok.</p>
+        <h1 className="text-xl font-semibold">Profile not found</h1>
+        <p className="max-w-full break-all text-sm text-muted-foreground">No profile named @{username} exists.</p>
       </main>
     )
   }

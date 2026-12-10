@@ -101,7 +101,7 @@ export function TasksSection({ wallet, username, onChanged }: TasksSectionProps)
 
         <li className="flex flex-col gap-3 rounded-xl border border-border p-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex flex-col gap-1">
-            <h3 className="font-semibold">Profilini tamamla</h3>
+            <h3 className="font-semibold">Complete your profile</h3>
             <p className="text-sm text-muted-foreground">
               Avatar, biyografi ve en az bir bağlantı ekle. +{PROFILE_REWARD} Jeton, bir kez.
             </p>
@@ -155,7 +155,7 @@ export function TasksSection({ wallet, username, onChanged }: TasksSectionProps)
 
         <li className="flex flex-col gap-3 rounded-xl border border-border p-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex flex-col gap-1">
-            <h3 className="font-semibold">Profil linkini paylaş</h3>
+            <h3 className="font-semibold">Share your profile link</h3>
             <p className="text-sm text-muted-foreground">
               Linki kopyala, her gün +{SHARE_REWARD} Jeton.
             </p>

@@ -58,13 +58,13 @@ export function FeroxySection({ wallet, profile, onChanged }: FeroxySectionProps
           </p>
           <Link href="/feroxy" className={cn(BUTTON, 'w-fit')}>
             <Sparkles className="h-4 w-4" aria-hidden="true" />
-            Feroxy&apos;yi Keşfet
+            Explore Feroxy
           </Link>
         </div>
       )}
 
       <fieldset disabled={!feroxy.active || pending} className="flex flex-col gap-5 disabled:opacity-50">
-        <legend className="mb-2 text-sm font-semibold">Profil görünümü (Feroxy)</legend>
+        <legend className="mb-2 text-sm font-semibold">Profile appearance (Feroxy)</legend>
 
         <div className="flex flex-col gap-2">
           <label htmlFor="feroxy-font" className="text-xs font-medium text-muted-foreground">
@@ -120,7 +120,7 @@ export function FeroxySection({ wallet, profile, onChanged }: FeroxySectionProps
         />
 
         <p className="text-xs text-muted-foreground">
-          Hareketli GIF / video avatar ve arka plan: Profil ve Arka plan bölümlerinden bir .gif veya .mp4 / .webm bağlantısı ekle.
+          Animated GIF / video avatars and backgrounds: add a .gif, .mp4, or .webm link in the Profile and Background sections.
         </p>
 
         <div className="flex items-center gap-3">

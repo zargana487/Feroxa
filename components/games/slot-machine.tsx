@@ -63,7 +63,7 @@ export function SlotMachine({ bet, canPlay, onDone }: SlotMachineProps) {
         className="inline-flex items-center gap-2 rounded-xl bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
         {spinning && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-        {spinning ? 'Dönüyor...' : 'Çevir'}
+        {spinning ? 'Spinning...' : 'Spin'}
       </button>
       <p role="status" className="min-h-5 text-sm text-muted-foreground">
         {message}

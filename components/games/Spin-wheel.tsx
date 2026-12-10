@@ -5,11 +5,11 @@ import { Loader2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 const WHEEL_SLICES = [
-  { label: '3 Gün Feroxy', prize: 'feroxy', color: '#d97706' },
+  { label: '3-Day Feroxy', prize: 'feroxy', color: '#d97706' },
   { label: '100K Jeton', prize: 'coins', color: '#7c3aed' },
-  { label: 'Boş', prize: 'empty', color: '#18181b' },
+  { label: 'Empty', prize: 'empty', color: '#18181b' },
   { label: '100K Jeton', prize: 'coins', color: '#2563eb' },
-  { label: 'Boş', prize: 'empty', color: '#27272a' },
+  { label: 'Empty', prize: 'empty', color: '#27272a' },
 ] as const
 
 type WheelPrize = 'feroxy' | 'coins' | 'empty'
@@ -48,7 +48,7 @@ export function SpinWheel({ onWinCoins }: { onWinCoins: (amount: number) => void
 
   async function spin() {
     if (busy || kalanSure) {
-      if (kalanSure) setError(`Çarkı tekrar çevirmek için ${kalanSure} beklemelisin.`)
+      if (kalanSure) setError(`Wait ${kalanSure} before spinning again.`)
       return
     }
     setBusy(true)
@@ -77,8 +77,8 @@ export function SpinWheel({ onWinCoins }: { onWinCoins: (amount: number) => void
   return (
     <section className="flex flex-col gap-5 rounded-2xl border border-border bg-card p-5 sm:p-8">
       <div>
-        <h2 className="text-lg font-semibold">Feroxa Günlük Çark</h2>
-        <p className="text-sm text-muted-foreground">24 saatte 1 kez ücretsiz çevir! 100.000 Jeton veya %0.1 şansla 3 Günlük Feroxy kazan.</p>
+        <h2 className="text-lg font-semibold">Feroxa Daily Wheel</h2>
+        <p className="text-sm text-muted-foreground">Spin for free once every 24 hours! Win 100,000 Coins, or a 3-day Feroxy with a 0.1% chance.</p>
       </div>
       <div className="relative mx-auto my-2 flex h-72 w-72 items-center justify-center sm:h-80 sm:w-80">
         <div className="absolute -top-3 z-20 h-0 w-0 border-x-[12px] border-t-[20px] border-x-transparent border-t-amber-400" />
@@ -111,12 +111,12 @@ export function SpinWheel({ onWinCoins }: { onWinCoins: (amount: number) => void
         className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-violet-600 to-amber-500 px-5 py-3 text-sm font-bold text-white disabled:opacity-50"
       >
         {busy && <Loader2 className="h-4 w-4 animate-spin" />}
-        {busy ? 'Çark Dönüyor…' : kalanSure ? `Bekleme: ${kalanSure}` : 'Ücretsiz Çevir (24 Saatte 1)'}
+        {busy ? 'Spinning…' : kalanSure ? `Wait: ${kalanSure}` : 'Spin for Free (Once per 24h)'}
       </button>
       {error && <p className="rounded-xl border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-300">{error}</p>}
       {prize && !error && (
         <p className={cn('rounded-xl border px-4 py-3 text-sm font-medium', prize !== 'empty' ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300' : 'border-border bg-secondary text-muted-foreground')}>
-          {prize === 'feroxy' ? 'İNANILMAZ! 3 Günlük Feroxy kazandın!' : prize === 'coins' ? 'Tebrikler! +100.000 Jeton kazandın!' : 'Boş geldi! Yarın tekrar dene.'}
+          {prize === 'feroxy' ? 'INCREDIBLE! You won a 3-day Feroxy!' : prize === 'coins' ? 'Congrats! You won 100,000 Coins!' : 'No prize this time. Try again tomorrow!'}
         </p>
       )}
     </section>

@@ -88,7 +88,7 @@ export function ProfileSection({ profile, onSaved }: ProfileSectionProps) {
           <SaveStatus state={state} />
         </div>
         <SubmitButton pendingLabel="Kaydediliyor" className="ml-auto">
-          Profili kaydet
+          Save profile
         </SubmitButton>
       </div>
     </form>

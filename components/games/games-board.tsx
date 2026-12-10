@@ -44,7 +44,7 @@ export function GamesBoard() {
           Oyunlar
         </h1>
         <p className="text-sm text-muted-foreground">
-          Site Jetonunla Slot, Yazı/Tura, Blackjack oyna veya 24 saatte bir ücretsiz Günlük Çarkı çevir.
+          Play Slots, Coin Flip, or Blackjack with your site Coins, or spin the free Daily Wheel once every 24 hours.
         </p>
       </header>
 
@@ -52,9 +52,9 @@ export function GamesBoard() {
         <Spinner className="py-10" />
       ) : wallet === null ? (
         <p className="rounded-2xl border border-border bg-card p-6 text-sm text-muted-foreground">
-          Oynamak için{' '}
+          To play,{' '}
           <Link href="/login" className="underline underline-offset-2 hover:text-foreground">
-            giriş yap
+            log in
           </Link>
           .
         </p>
@@ -65,13 +65,13 @@ export function GamesBoard() {
               <Coins className="h-4 w-4 text-primary" aria-hidden="true" />
               {`${coins.toLocaleString('tr-TR')} Jeton`}
             </span>
-            <div role="tablist" aria-label="Oyun seç" className="flex flex-wrap gap-2">
+            <div role="tablist" aria-label="Choose a game" className="flex flex-wrap gap-2">
               {(
                 [
                   { id: 'slot', label: 'Slot Makinesi' },
-                  { id: 'coinflip', label: 'Yazı / Tura' },
+                  { id: 'coinflip', label: 'Coin Flip' },
                   { id: 'blackjack', label: 'Blackjack (21)' },
-                  { id: 'wheel', label: 'Günlük Çark' },
+                  { id: 'wheel', label: 'Daily Wheel' },
                   { id: 'ftc', label: 'FTC (FeroxaCoin)' },
                 ] as const
               ).map((item) => (
@@ -128,7 +128,7 @@ export function GamesBoard() {
                 <p className="text-xs text-muted-foreground">
                   {betValue > coins
                     ? 'Yeterli Jetonun yok.'
-                    : `Bahis ${MIN_BET.toLocaleString('tr-TR')} ile ${MAX_BET.toLocaleString('tr-TR')} arasında bir tam sayı olmalı.`}
+                    : `Bet must be a whole number between ${MIN_BET.toLocaleString('en-US')} and ${MAX_BET.toLocaleString('en-US')}.`}
                 </p>
               )}
             </div>

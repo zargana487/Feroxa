@@ -46,9 +46,49 @@ export function getSocialPlatform(id: string): SocialPlatform | undefined {
   return SOCIAL_PLATFORMS.find((platform) => platform.id === id)
 }
 
-// Kaydedilecek bağlantıyı düzenler. Jubbio için kullanıcı adı veya tam bağlantı girilebilir; her zaman jubbio.net olur.
+const USERNAME_PATTERN = /^[A-Za-z0-9._-]{1,100}$/
+
+const PROFILE_URL_TEMPLATES: Record<SocialPlatformId, (username: string) => string> = {
+  jubbio: (username) => `https://jubbio.com/${username}`,
+  discord: (username) => `https://discord.com/users/${username}`,
+  instagram: (username) => `https://instagram.com/${username}`,
+  tiktok: (username) => `https://tiktok.com/@${username}`,
+  youtube: (username) => `https://youtube.com/@${username}`,
+  steam: (username) => `https://steamcommunity.com/id/${username}`,
+  spotify: (username) => `https://open.spotify.com/user/${username}`,
+  kick: (username) => `https://kick.com/${username}`,
+  twitch: (username) => `https://twitch.tv/${username}`,
+  github: (username) => `https://github.com/${username}`,
+}
+
+// Accepts a username ("fas", "@fas"), a bare domain ("instagram.com/fas") or a full link, and returns the https link to save.
 export function normalizeSocialUrl(platformId: string, value: string): string {
-  return platformId === 'jubbio' ? normalizeJubbioLink(value) : value.trim()
+  const input = value.trim()
+  if (!input) return ''
+  if (platformId === 'jubbio') return normalizeJubbioLink(input)
+
+  const platform = getSocialPlatform(platformId)
+  if (!platform) return input
+
+  if (/^https?:\/\//i.test(input)) return withHttps(input)
+
+  const bare = input.replace(/^www\./i, '').toLowerCase()
+  if (platform.domains.some((domain) => bare === domain || bare.startsWith(`${domain}/`))) {
+    return withHttps(`https://${input}`)
+  }
+
+  const username = input.replace(/^@+/, '').replace(/^\/+|\/+$/g, '')
+  return USERNAME_PATTERN.test(username) ? PROFILE_URL_TEMPLATES[platform.id](username) : input
+}
+
+function withHttps(value: string): string {
+  try {
+    const url = new URL(value)
+    url.protocol = 'https:'
+    return url.toString().replace(/\/$/, '')
+  } catch {
+    return value
+  }
 }
 
 // Daha önce kaydedilmiş bağlantıları da (ör. jubbio.com/{kullanıcı}) tıklanabilir hale getirir.

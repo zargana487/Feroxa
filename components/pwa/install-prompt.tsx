@@ -13,9 +13,9 @@ type NavigatorWithStandalone = Navigator & { standalone?: boolean }
 const DISMISSED_STORAGE_KEY = 'feroxabot_v1_install_dismissed'
 const LEGACY_DISMISSED_STORAGE_KEY = 'feroxa-bot-install-dismissed'
 const IOS_INSTALL_STEPS = [
-  "Safari'nin alt çubuğundaki Paylaş simgesine dokun.",
-  "Listeyi kaydır ve 'Ana Ekrana Ekle' seçeneğini seç.",
-  "Sağ üstteki 'Ekle' düğmesine dokun.",
+"Tap the Share icon in Safari's bottom bar.",
+    "Scroll the list and select 'Add to Home Screen'.",
+    "Tap 'Add' in the top right.",
 ] as const
 
 export function InstallPrompt() {
@@ -103,10 +103,10 @@ export function InstallPrompt() {
             </span>
             <div className="min-w-0 flex-1">
               <h2 id="install-prompt-title" className="text-sm font-semibold text-foreground">
-                {"Feroxa Bot'u Yükle"}
+                {"Install Feroxa Bot"}
               </h2>
               <p className="mt-0.5 break-words text-xs leading-5 text-muted-foreground">
-                Ana ekranına ekleyerek uygulama gibi hızlıca kullan.
+                Add it to your home screen to use it like an app.
               </p>
             </div>
             <button
@@ -139,7 +139,7 @@ export function InstallPrompt() {
             <h2 id="ios-install-title" className="text-base font-semibold text-foreground">
               {"Feroxa Bot'u Ana Ekrana Ekle"}
             </h2>
-            <p className="mt-2 text-sm text-muted-foreground">Paylaş → Ana Ekrana Ekle</p>
+            <p className="mt-2 text-sm text-muted-foreground">Share → Add to Home Screen</p>
             <ol className="mt-4 list-decimal space-y-2 pl-5 text-sm leading-6 text-muted-foreground">
               {IOS_INSTALL_STEPS.map((step) => (
                 <li key={step} className="break-words">

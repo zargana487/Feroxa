@@ -39,30 +39,30 @@ export function normalizeUsername(value: string): string {
 
 export function validateUsername(value: string): string | null {
   if (value.length < USERNAME_MIN_LENGTH || value.length > USERNAME_MAX_LENGTH) {
-    return `Kullanıcı adı ${USERNAME_MIN_LENGTH} ile ${USERNAME_MAX_LENGTH} karakter arasında olmalı.`
+    return `Username must be between ${USERNAME_MIN_LENGTH} and ${USERNAME_MAX_LENGTH} characters.`
   }
   if (!USERNAME_PATTERN.test(value)) {
-    return 'Harf veya rakamla başla. Yalnızca harf, rakam, alt çizgi (_) ve nokta (.) kullan.'
+    return 'Start with a letter or number. Use only letters, numbers, underscores (_) and dots (.).'
   }
   if (RESERVED_USERNAMES.has(value)) {
-    return 'Bu kullanıcı adı ayrılmış.'
+    return 'This username is reserved.'
   }
   return null
 }
 
 export function validateEmail(value: string): string | null {
   if (!value) {
-    return 'E-posta adresini gir.'
+    return 'Enter your email address.'
   }
   if (value.length > EMAIL_MAX_LENGTH || !EMAIL_PATTERN.test(value)) {
-    return 'Geçerli bir e-posta adresi gir, ör. kullanici@ornek.com.'
+    return 'Enter a valid email address, e.g. name@example.com.'
   }
   return null
 }
 
 export function validatePassword(value: string): string | null {
   if (value.length < PASSWORD_MIN_LENGTH) {
-    return `En az ${PASSWORD_MIN_LENGTH} karakter kullan.`
+    return `Use at least ${PASSWORD_MIN_LENGTH} characters.`
   }
   return null
 }

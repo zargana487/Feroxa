@@ -50,7 +50,7 @@ export function BlackjackGame({ bet, canPlay, onBalanceChange }: { bet: number; 
     if (calcScore(pHand) === 21) {
       const kazanc = Math.floor(bet * 2.5)
       onBalanceChange(kazanc)
-      setStatusMsg(`BLACKJACK! 2.5x kazandın · +${(kazanc - bet).toLocaleString('tr-TR')} Jeton`)
+      setStatusMsg(`BLACKJACK! 2.5x win · +${(kazanc - bet).toLocaleString('en-US')} Coins`)
       setWonState('win')
       setPlaying(false)
     } else {
@@ -66,7 +66,7 @@ export function BlackjackGame({ bet, canPlay, onBalanceChange }: { bet: number; 
     if (score > 21) {
       setPlaying(false)
       setWonState('lose')
-      setStatusMsg(`21'i geçtin (${score})! Kaybettin · -${activeBet.toLocaleString('tr-TR')} Jeton`)
+      setStatusMsg(`Bust at ${score}! You lost · -${activeBet.toLocaleString('en-US')} Coins`)
     }
   }
 
