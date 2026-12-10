@@ -39,11 +39,11 @@ export function ImageUrlField({ name, label, hint, defaultValue, error }: ImageU
     if (!file) return
 
     if (!ACCEPTED_IMAGE_TYPES.includes(file.type)) {
-      setUploadError('Lütfen PNG, JPG, WEBP veya GIF bir görsel seç.')
+      setUploadError('Please choose a PNG, JPG, WEBP or GIF image.')
       return
     }
     if (file.size > MAX_LOCAL_IMAGE_BYTES) {
-      setUploadError('Görseller en fazla 400 KB olabilir.')
+      setUploadError('Images can be up to 400 KB.')
       return
     }
 
@@ -53,7 +53,7 @@ export function ImageUrlField({ name, label, hint, defaultValue, error }: ImageU
     try {
       setUrl(await readFileAsDataUrl(file))
     } catch {
-      setUploadError('Yükleme başarısız. Tekrar dene veya bir görsel bağlantısı yapıştır.')
+      setUploadError('Upload failed. Try again or paste an image link.')
     } finally {
       setUploading(false)
     }
@@ -66,7 +66,7 @@ export function ImageUrlField({ name, label, hint, defaultValue, error }: ImageU
       <div className="flex items-center gap-4">
         <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-border bg-secondary text-muted-foreground">
           {url ? (
-            <img src={url} alt={`${label} önizlemesi`} className="h-full w-full object-cover" />
+            <img src={url} alt={`${label} preview`} className="h-full w-full object-cover" />
           ) : (
             <ImageIcon className="h-5 w-5" aria-hidden="true" />
           )}
@@ -102,7 +102,7 @@ export function ImageUrlField({ name, label, hint, defaultValue, error }: ImageU
           ) : (
             <Upload className="h-3.5 w-3.5" aria-hidden="true" />
           )}
-          {uploading ? 'Yükleniyor' : 'Görsel yükle'}
+          {uploading ? 'Uploading' : 'Upload image'}
           <input
             id={fileInputId}
             type="file"

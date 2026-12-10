@@ -32,20 +32,20 @@ export function FriendsSection() {
   }
 
   if (isLoading) return <Spinner className="py-6" />
-  if (!data) return <p className="text-sm text-muted-foreground">Liste yüklenemedi. Sayfayı yenile.</p>
+  if (!data) return <p className="text-sm text-muted-foreground">The list could not be loaded. Refresh the page.</p>
 
   return (
     <div className="flex flex-col gap-8">
-      <Group title={`Gelen istekler (${data.incoming.length})`} empty="Bekleyen arkadaşlık isteğin yok.">
+      <Group title={`Incoming requests (${data.incoming.length})`} empty="You have no pending friend requests.">
         {data.incoming.map((person) => (
           <PersonRow key={person.accountId} person={person}>
             <button type="button" disabled={pending} onClick={() => void act('friend_accept', person.accountId)} className={BUTTON}>
               <Check className="h-4 w-4 text-emerald-400" aria-hidden="true" />
-              Kabul et
+              Accept
             </button>
             <button type="button" disabled={pending} onClick={() => void act('friend_decline', person.accountId)} className={BUTTON}>
               <X className="h-4 w-4 text-red-400" aria-hidden="true" />
-              Reddet
+              Decline
             </button>
           </PersonRow>
         ))}
@@ -56,17 +56,17 @@ export function FriendsSection() {
           <PersonRow key={person.accountId} person={person}>
             <button type="button" disabled={pending} onClick={() => void act('friend_remove', person.accountId)} className={BUTTON}>
               <UserMinus className="h-4 w-4" aria-hidden="true" />
-              Çıkar
+              Remove
             </button>
           </PersonRow>
         ))}
       </Group>
 
-      <Group title={`Gönderdiğim istekler (${data.sent.length})`} empty="Bekleyen isteğin yok.">
+      <Group title={`Sent requests (${data.sent.length})`} empty="You have no pending requests.">
         {data.sent.map((person) => (
           <PersonRow key={person.accountId} person={person}>
             <button type="button" disabled={pending} onClick={() => void act('request_cancel', person.accountId)} className={BUTTON}>
-              İptal et
+              Cancel
             </button>
           </PersonRow>
         ))}

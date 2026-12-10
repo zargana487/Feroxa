@@ -16,7 +16,7 @@ type MusicSectionProps = {
 }
 
 const MAX_MP3_SIZE_MB = MAX_MP3_BYTES / (1024 * 1024)
-const UPLOADING_MESSAGE = 'Ses dosyası yüklenirken bekle.'
+const UPLOADING_MESSAGE = 'Please wait while the audio file uploads.'
 
 export function MusicSection({ profile, onSaved }: MusicSectionProps) {
   const [songUrl, setSongUrl] = useState<string>(profile.song_url ?? '')
@@ -31,11 +31,11 @@ export function MusicSection({ profile, onSaved }: MusicSectionProps) {
     if (!file) return
 
     if (!isMp3File(file)) {
-      setFileError('Yalnızca .mp3 ses dosyası yükleyebilirsin.')
+      setFileError('You can only upload .mp3 audio files.')
       return
     }
     if (file.size > MAX_MP3_BYTES) {
-      setFileError(`Dosya boyutu en fazla ${MAX_MP3_SIZE_MB} MB olabilir.`)
+      setFileError(`The file can be at most ${MAX_MP3_SIZE_MB} MB.`)
       return
     }
 
@@ -75,12 +75,12 @@ export function MusicSection({ profile, onSaved }: MusicSectionProps) {
   return (
     <form action={formAction} className="space-y-6">
       <p className="text-sm leading-6 text-muted-foreground text-pretty">
-        Cihazından bir MP3 dosyası seç. Yükleme bitince önizlemesini dinleyebilir, kaydederek profiline ekleyebilirsin.
+        Choose an MP3 file from your device. Once it finishes uploading, you can preview it and save it to your profile.
       </p>
 
       <div className="space-y-2">
         <span className="block text-sm font-medium text-foreground">
-          MP3 Dosyası Seç (Maks. {MAX_MP3_SIZE_MB} MB)
+          Choose MP3 file (max {MAX_MP3_SIZE_MB} MB)
         </span>
         <label
           className={
@@ -96,12 +96,12 @@ export function MusicSection({ profile, onSaved }: MusicSectionProps) {
           )}
           <span className="text-sm font-medium text-foreground">
             {isUploading
-              ? 'Yükleniyor...'
+              ? 'Uploading...'
               : songUrl
-                ? 'Farklı bir MP3 dosyası seç'
-                : 'MP3 dosyası yüklemek için dokun'}
+                ? 'Choose a different MP3 file'
+                : 'Tap to upload an MP3 file'}
           </span>
-          <span className="text-xs text-muted-foreground">Sadece .mp3 ses dosyaları desteklenir</span>
+          <span className="text-xs text-muted-foreground">Only .mp3 audio files are supported</span>
           <input
             type="file"
             accept="audio/mpeg,audio/mp3,.mp3"
@@ -120,7 +120,7 @@ export function MusicSection({ profile, onSaved }: MusicSectionProps) {
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 text-sm font-medium text-foreground">
               <Music className="h-4 w-4 text-primary" aria-hidden="true" />
-              <span>Önizleme Oynatıcı</span>
+              <span>Preview player</span>
             </div>
             <button
               type="button"
@@ -128,7 +128,7 @@ export function MusicSection({ profile, onSaved }: MusicSectionProps) {
               className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs text-muted-foreground hover:bg-secondary hover:text-foreground"
             >
               <X className="h-3.5 w-3.5" />
-              Müziği Kaldır
+              Remove music
             </button>
           </div>
           <audio src={songUrl} controls className="h-10 w-full" />
@@ -141,7 +141,7 @@ export function MusicSection({ profile, onSaved }: MusicSectionProps) {
         value={songTitle}
         onChange={(event) => setSongTitle(event.target.value)}
         maxLength={SONG_TITLE_MAX_LENGTH}
-        placeholder="Gece Sürüşü, Sanatçı"
+        placeholder="Night Drive, Artist"
         error={state.fieldErrors?.song_title}
       />
 
@@ -149,8 +149,8 @@ export function MusicSection({ profile, onSaved }: MusicSectionProps) {
         <div className="min-w-0 flex-1">
           <SaveStatus state={state} />
         </div>
-        <SubmitButton pendingLabel="Kaydediliyor" className="ml-auto">
-          Müziği kaydet
+        <SubmitButton pendingLabel="Saving" className="ml-auto">
+          Save music
         </SubmitButton>
       </div>
     </form>

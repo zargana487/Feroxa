@@ -40,7 +40,7 @@ export function ProfileSection({ profile, onSaved }: ProfileSectionProps) {
       <ImageUrlField
         name="avatar_url"
         label="Avatar"
-        hint="PNG, JPG, WEBP veya GIF, en fazla 400 KB. Ya da bir https görsel bağlantısı yapıştır."
+        hint="PNG, JPG, WEBP or GIF, up to 400 KB. Or paste an https image link."
         defaultValue={profile.avatar_url ?? ''}
         error={state.fieldErrors?.avatar_url}
       />
@@ -48,24 +48,24 @@ export function ProfileSection({ profile, onSaved }: ProfileSectionProps) {
       <div className="grid gap-5 sm:grid-cols-2">
         <TextField
           name="display_name"
-          label="Görünen ad"
+          label="Display name"
           defaultValue={profile.display_name}
           maxLength={DISPLAY_NAME_MAX_LENGTH}
           error={state.fieldErrors?.display_name}
         />
         <TextField
           name="location"
-          label="Konum veya durum"
+          label="Location or status"
           defaultValue={profile.location}
           maxLength={LOCATION_MAX_LENGTH}
-          placeholder="İstanbul, iş birliğine açık"
+          placeholder="City, open to collaborations"
           error={state.fieldErrors?.location}
         />
       </div>
 
       <TextAreaField
         name="bio"
-        label="Biyografi"
+        label="Bio"
         rows={4}
         maxLength={BIO_MAX_LENGTH}
         value={bio}
@@ -76,10 +76,10 @@ export function ProfileSection({ profile, onSaved }: ProfileSectionProps) {
 
       <TextField
         name="overlay_text"
-        label="Giriş ekranı yazısı"
+        label="Entry screen text"
         defaultValue={profile.overlay_text}
         maxLength={OVERLAY_TEXT_MAX_LENGTH}
-        hint="Ziyaretçiler sayfana girmeden önce gösterilir."
+        hint="Shown to visitors before they enter your page."
         error={state.fieldErrors?.overlay_text}
       />
 
@@ -87,7 +87,7 @@ export function ProfileSection({ profile, onSaved }: ProfileSectionProps) {
         <div className="min-w-0 flex-1">
           <SaveStatus state={state} />
         </div>
-        <SubmitButton pendingLabel="Kaydediliyor" className="ml-auto">
+        <SubmitButton pendingLabel="Saving" className="ml-auto">
           Save profile
         </SubmitButton>
       </div>
