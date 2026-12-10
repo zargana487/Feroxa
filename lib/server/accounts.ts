@@ -178,6 +178,7 @@ export function buildWallet(state: StoreState, account: Account): WalletSnapshot
   }
 }
 
+// Günlük ödül 24 saatte bir alınır; 48 saati aşarsa seri sıfırlanır.
 export function currentStreak(account: Account, now = Date.now()): number {
   if (!account.dailyClaimedAt) return 0
   return now - Date.parse(account.dailyClaimedAt) <= 2 * DAY_MS ? (account.dailyStreak ?? 0) : 0
@@ -198,6 +199,7 @@ function buildPublicSnapshot(state: StoreState, handle: Handle): AccountSnapshot
   const owner = Object.values(state.accounts).find((account) => account.id === handle.ownerId)
   const feroxyActive = owner ? accountFeroxy(owner).active : false
   return {
+    // Görünüm özellikleri yalnızca aktif Feroxy üyeliği olan sahiplerde herkese gösterilir.
     profile: feroxyActive ? handle.profile : { ...handle.profile, style: null },
     links: handle.links,
     badges: owner ? accountBadges(state, owner) : [],
@@ -227,65 +229,7 @@ function parseLinks(value: unknown, fieldErrors: FieldErrors): SocialLink[] {
       fieldErrors.links = UNKNOWN_PLATFORM_MESSAGE
       continue
     }
-    const normalized = normalizeSocialUrl(platform, url)
-    if (!isHttpsUrl(normalized)) {
-      fieldErrors[`social_${platform}`] = SOCIAL_URL_MESSAGE
-      continue
-    }
-    links.push({ platform: platform as SocialPlatformId, url: normalized })
-  }
-  return links
-}
-
-const ANIMATED_MEDIA_MESSAGE = 'Hareketli GIF / video için aktif Feroxy üyeliği gerekir.'
-
-type ProfileContext = { feroxyActive: boolean; currentAvatar: string | null; currentBackground: string }
-
-function parseProfileInput(body: unknown, context: ProfileContext): { profile: ProfileInput; links: SocialLink[] } {
-  const fieldErrors: FieldErrors = {}
-  const source = readRecord(body, 'profile')
-
-  const displayName = readField(source, 'display_name').trim()
-  const bio = readField(source, 'bio').trim()
-  const location = readField(source, 'location').trim()
-  const overlayText = readField(source, 'overlay_text').trim() || DEFAULT_OVERLAY_TEXT
-  const avatarUrl = readField(source, 'avatar_url').trim()
-  const backgroundKind: BackgroundKind = readField(source, 'background_kind') === 'image' ? 'image' : 'preset'
-  const backgroundValue = readField(source, 'background_value').trim()
-  const songUrl = readField(source, 'song_url').trim()
-  const songTitle = readField(source, 'song_title').trim()
-
-  if (!displayName) fieldErrors.display_name = DISPLAY_NAME_REQUIRED_MESSAGE
-  checkLength(fieldErrors, 'display_name', displayName, DISPLAY_NAME_MAX_LENGTH)
-  checkLength(fieldErrors, 'bio', bio, BIO_MAX_LENGTH)
-  checkLength(fieldErrors, 'location', location, LOCATION_MAX_LENGTH)
-  checkLength(fieldErrors, 'overlay_text', overlayText, OVERLAY_TEXT_MAX_LENGTH)
-  checkLength(fieldErrors, 'song_title', songTitle, SONG_TITLE_MAX_LENGTH)
-
-  if (avatarUrl && !isImageSource(avatarUrl)) fieldErrors.avatar_url = IMAGE_SOURCE_MESSAGE
-
-  const backgroundIsValid = function checkLength(fieldErrors: FieldErrors, key: string, value: string, max: number): void {
-  if (value.length > max) fieldErrors[key] = `En fazla ${max} karakter kullanabilirsin.`
-}
-
-function isImageSource(value: string): boolean {
-  if (value.startsWith('data:image/')) return value.length <= MAX_DATA_IMAGE_LENGTH
-  return value.length <= URL_MAX_LENGTH && isHttpsUrl(value)
-}
-
-function parseLinks(value: unknown, fieldErrors: FieldErrors): SocialLink[] {
-  if (!Array.isArray(value)) return []
-
-  const links: SocialLink[] = []
-  for (const item of value) {
-    const platform = readField(item, 'platform')
-    const url = readField(item, 'url').trim()
-    if (!url) continue
-
-    if (!getSocialPlatform(platform)) {
-      fieldErrors.links = UNKNOWN_PLATFORM_MESSAGE
-      continue
-    }
+    // Jubbio için kullanıcı adı da kabul edilir; bağlantı her zaman https://jubbio.net/... olur.
     const normalized = normalizeSocialUrl(platform, url)
     if (!isHttpsUrl(normalized)) {
       fieldErrors[`social_${platform}`] = SOCIAL_URL_MESSAGE
@@ -329,6 +273,7 @@ function parseProfileInput(body: unknown, context: ProfileContext): { profile: P
     fieldErrors.background_value = backgroundKind === 'image' ? IMAGE_SOURCE_MESSAGE : BACKGROUND_MESSAGE
   }
 
+  // Daha önce kaydedilmiş hareketli görseller korunur; yeni bir hareketli görsel için Feroxy gerekir.
   if (!context.feroxyActive) {
     if (avatarUrl && isAnimatedMedia(avatarUrl) && avatarUrl !== context.currentAvatar) {
       fieldErrors.avatar_url = ANIMATED_MEDIA_MESSAGE
@@ -496,5 +441,4 @@ export async function updateAccount(token: string, body: unknown): Promise<Accou
     handle.links = input.links
     return buildAccountSnapshot(state, account)
   })
-}
-
+    }
