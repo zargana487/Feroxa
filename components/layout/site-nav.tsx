@@ -12,7 +12,6 @@ const LINKS = [
   { href: '/market', label: 'Handle Market' },
   { href: '/kesfet', label: 'Explore' },
   { href: '/gorevler', label: 'Quests' },
-  { href: '/oyunlar', label: 'Games' },
   { href: '/dev-panel', label: 'Badge' },
 ] as const
 

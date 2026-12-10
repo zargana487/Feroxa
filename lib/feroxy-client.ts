@@ -44,20 +44,3 @@ export function submitManualPayment(method: 'paypal' | 'papara', plan: FeroxyPla
 export function saveProfileStyle(style: Partial<ProfileStyle>) {
   return authedRequest<{ style: ProfileStyle }>('/api/feroxy/style', 'PUT', style)
 }
-
-export type GameResult = {
-  game: 'slot' | 'coinflip'
-  bet: number
-  multiplier: number
-  payout: number
-  net: number
-  coins: number
-  reels?: string[]
-  outcome?: 'yazi' | 'tura'
-  pick?: 'yazi' | 'tura'
-  won: boolean
-}
-
-export function playGame(body: { game: 'slot' | 'coinflip'; bet: number; side?: 'yazi' | 'tura' }) {
-  return authedRequest<{ result: GameResult }>('/api/games', 'POST', body)
-}

@@ -4,7 +4,6 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import {
   AtSign,
-  Dices,
   ExternalLink,
   Gift,
   LogOut,
@@ -91,10 +90,6 @@ export function DashboardShell({ account, onSaved, onEconomyChanged, onSignOut }
             <Link href="/feroxy" className={HEADER_LINK_CLASS}>
               <Sparkles className="h-4 w-4" aria-hidden="true" />
               Feroxy
-            </Link>
-            <Link href="/oyunlar" className={HEADER_LINK_CLASS}>
-              <Dices className="h-4 w-4" aria-hidden="true" />
-              Games
             </Link>
             <Link href="/kesfet" className={HEADER_LINK_CLASS}>
               <Trophy className="h-4 w-4" aria-hidden="true" />
