@@ -42,12 +42,12 @@ export function BackgroundSection({ profile, onSaved }: BackgroundSectionProps) 
   return (
     <form action={formAction} className="space-y-8">
       <fieldset className="space-y-3">
-        <legend className="mb-3 text-sm font-medium">Arka plan türü</legend>
+        <legend className="mb-3 text-sm font-medium">Background type</legend>
         <div className="flex flex-wrap gap-3">
           {(
             [
-              { value: 'preset', label: 'Hazır' },
-              { value: 'image', label: 'Görsel' },
+              { value: 'preset', label: 'Preset' },
+              { value: 'image', label: 'Image' },
             ] as const
           ).map((option) => (
             <label
@@ -75,7 +75,7 @@ export function BackgroundSection({ profile, onSaved }: BackgroundSectionProps) 
 
       {kind === 'preset' && (
         <fieldset className="space-y-3">
-          <legend className="mb-3 text-sm font-medium">Düz renk ve gradyan hazırları</legend>
+          <legend className="mb-3 text-sm font-medium">Solid and gradient presets</legend>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             {BACKGROUND_PRESETS.map((item) => (
               <label
@@ -104,8 +104,8 @@ export function BackgroundSection({ profile, onSaved }: BackgroundSectionProps) 
       {kind === 'image' && (
         <ImageUrlField
           name="image_url"
-          label="Arka plan görseli"
-          hint="Geniş görseller en iyi sonucu verir. PNG, JPG veya WEBP, en fazla 400 KB; ya da bir https görsel bağlantısı. Hareketli GIF ve video (.mp4 / .webm bağlantısı) Feroxy üyelerine özeldir."
+          label="Background image"
+          hint="Wide images work best. PNG, JPG or WEBP up to 400 KB, or an https image link. Animated GIFs and videos (.mp4 / .webm links) are for Feroxy members."
           defaultValue={savedImageUrl}
           error={state.fieldErrors?.image_url}
         />
@@ -115,8 +115,8 @@ export function BackgroundSection({ profile, onSaved }: BackgroundSectionProps) 
         <div className="min-w-0 flex-1">
           <SaveStatus state={state} />
         </div>
-        <SubmitButton pendingLabel="Kaydediliyor" className="ml-auto">
-          Arka planı kaydet
+        <SubmitButton pendingLabel="Saving" className="ml-auto">
+          Save background
         </SubmitButton>
       </div>
     </form>

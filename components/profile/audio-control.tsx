@@ -16,7 +16,7 @@ export function AudioControl({ title, muted, volume, onToggleMute, onVolumeChang
       <button
         type="button"
         onClick={onToggleMute}
-        aria-label={muted ? 'Arka plan müziğinin sesini aç' : 'Arka plan müziğini sessize al'}
+        aria-label={muted ? 'Unmute background music' : 'Mute background music'}
         className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-foreground transition hover:bg-secondary focus-visible:outline-2 focus-visible:outline-ring"
       >
         {silent ? <VolumeX className="h-4 w-4" aria-hidden="true" /> : <Volume2 className="h-4 w-4" aria-hidden="true" />}
@@ -28,7 +28,7 @@ export function AudioControl({ title, muted, volume, onToggleMute, onVolumeChang
         step={0.05}
         value={volume}
         onChange={(event) => onVolumeChange(Number(event.target.value))}
-        aria-label="Müzik sesi"
+        aria-label="Music volume"
         className="h-1 w-20 shrink-0 cursor-pointer accent-foreground sm:w-24"
       />
       {title && (

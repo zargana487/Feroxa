@@ -41,13 +41,13 @@ export function FeroxyPage() {
       <header className="flex flex-col items-center gap-4 text-center">
         <span className="inline-flex items-center gap-2 rounded-full border border-fuchsia-500/40 bg-fuchsia-500/10 px-3 py-1 text-xs font-medium text-fuchsia-300">
           <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-          Premium üyelik
+          Premium membership
         </span>
         <h1 className="bg-gradient-to-r from-fuchsia-400 via-amber-200 to-emerald-300 bg-clip-text text-4xl font-bold tracking-tight text-transparent sm:text-5xl">
           Feroxy
         </h1>
         <p className="max-w-xl text-pretty text-sm text-muted-foreground sm:text-base">
-          Profilini bir üst seviyeye taşı. Anında Jeton, özel yazı tipleri, neon parlama ve ay ay evrimleşen Feroxy rozeti.
+          Take your profile to the next level. Instant Coins, custom fonts, neon glow, and a Feroxy badge that evolves every month.
         </p>
       </header>
 
@@ -78,19 +78,19 @@ export function FeroxyPage() {
               >
                 {popular && (
                   <span className="absolute -top-3 right-6 rounded-full bg-gradient-to-r from-fuchsia-500 to-amber-400 px-3 py-1 text-xs font-bold text-black">
-                    En Popüler
+                    Most Popular
                   </span>
                 )}
                 <div className="flex flex-col gap-1">
                   <h3 className="text-xl font-semibold">{plan.label}</h3>
                   <p className="text-3xl font-bold tabular-nums">{plan.priceLabel}</p>
                   <p className="text-sm text-muted-foreground">
-                    {`${plan.days} gün Feroxy + ${plan.bonus.toLocaleString('tr-TR')} Jeton anında`}
+                    {`${plan.days}-day Feroxy + ${plan.bonus.toLocaleString('en-US')} Coins instantly`}
                   </p>
                 </div>
 
                 <div className="flex flex-col gap-3">
-                  <h4 className="text-sm font-semibold">Neler Kazanacaksın?</h4>
+                  <h4 className="text-sm font-semibold">What You Get</h4>
                   <ul className="flex flex-col gap-2.5">
                     {plan.features.map((feature) => (
                       <li key={feature} className="flex items-start gap-2.5 text-sm">
@@ -112,7 +112,7 @@ export function FeroxyPage() {
                   )}
                 >
                   <Sparkles className="h-4 w-4" aria-hidden="true" />
-                  Feroxy Satın Al
+                  Buy Feroxy
                 </button>
               </article>
             )
@@ -120,13 +120,13 @@ export function FeroxyPage() {
         </div>
         {wallet === null && (
           <p className="text-center text-sm text-muted-foreground">
-            Satın almak için{' '}
+            To buy,{' '}
             <Link href="/login" className="underline underline-offset-2 hover:text-foreground">
-              giriş yap
+              log in
             </Link>{' '}
             veya{' '}
             <Link href="/register" className="underline underline-offset-2 hover:text-foreground">
-              kayıt ol
+              sign up
             </Link>
             .
           </p>
@@ -136,10 +136,10 @@ export function FeroxyPage() {
       <section aria-labelledby="evolution-title" className="flex flex-col gap-5">
         <div className="flex flex-col gap-1">
           <h2 id="evolution-title" className="text-xl font-semibold">
-            Ay Ay Evrimleşen Rozet
+            Monthly Evolving Badge
           </h2>
           <p className="text-sm text-muted-foreground">
-            Aylık ve yıllık planların ikisinde de rozetin başlangıç tarihinden itibaren geçen aya göre kendiliğinden yükselir.
+            Both monthly and yearly plans automatically level up your badge each month from its start date.
           </p>
         </div>
         <ol className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
@@ -162,7 +162,7 @@ export function FeroxyPage() {
             Jeton ile Feroxy
           </h2>
           <p className="text-sm text-muted-foreground">
-            Site içi Jetonunu kullanarak kısa süreli Feroxy al. (Jeton ile alımda anında Jeton bonusu yoktur.)
+            Get short-term Feroxy with your site Coins. (Buying with Coins gives no instant Coin bonus.)
           </p>
         </div>
         <ul className="grid gap-4 sm:grid-cols-2">
@@ -183,7 +183,7 @@ export function FeroxyPage() {
                   onClick={() => void buyWithJeton(plan.id)}
                   className="rounded-xl border border-border px-4 py-2.5 text-sm font-medium transition hover:bg-secondary disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-ring"
                 >
-                  {signedIn ? (affordable ? 'Jeton ile Al' : 'Yeterli Jeton yok') : 'Giriş yapmalısın'}
+                  {signedIn ? (affordable ? 'Buy with Coins' : 'Not enough Coins') : 'You must log in'}
                 </button>
               </li>
             )

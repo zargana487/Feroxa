@@ -136,7 +136,7 @@ export function PasswordField({
         <button
           type="button"
           onClick={() => setVisible((current) => !current)}
-          aria-label={visible ? 'Şifreyi gizle' : 'Şifreyi göster'}
+          aria-label={visible ? 'Hide password' : 'Show password'}
           aria-controls={fieldId}
           className="mr-2 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
         >

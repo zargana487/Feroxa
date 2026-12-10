@@ -114,7 +114,7 @@ export function ProfileCard({ profile, links, viewCount, badges = [], style = nu
       <footer className="mt-8 flex items-center justify-start border-t border-border pt-4">
         <p className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
           <Eye className="h-3.5 w-3.5" aria-hidden="true" />
-          <span className="sr-only">Profil görüntülenme sayısı:</span>
+          <span className="sr-only">Profile views:</span>
           <span className="tabular-nums">{viewCount.toLocaleString('tr-TR')}</span>
         </p>
       </footer>

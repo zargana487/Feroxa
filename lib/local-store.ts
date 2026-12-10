@@ -29,13 +29,13 @@ const LEGACY_SESSION_KEY = 'feroxa-bot:session'
 const LEGACY_CACHE_KEY = 'feroxa-bot:profiles'
 const PROFILES_API = '/api/profiles'
 const USERNAME_API = '/api/username-available'
-const SAVED_MESSAGE = 'Kaydedildi.'
-const SAVE_ERROR_MESSAGE = 'Lütfen alanları kontrol et.'
-const STORAGE_FULL_MESSAGE = 'Tarayıcı depolaması dolu. Daha küçük bir görsel dene.'
-const SESSION_MISSING_MESSAGE = 'Oturum bulunamadı. Tekrar giriş yap.'
-const NETWORK_ERROR_MESSAGE = 'Sunucuya ulaşılamadı. Tekrar dene.'
-const UNKNOWN_ERROR_MESSAGE = 'Bir şeyler ters gitti. Tekrar dene.'
-const IMAGE_SOURCE_MESSAGE = 'Geçerli bir https görsel bağlantısı gir veya bir görsel yükle.'
+const SAVED_MESSAGE = 'Saved.'
+const SAVE_ERROR_MESSAGE = 'Please check the fields.'
+const STORAGE_FULL_MESSAGE = 'Browser storage is full. Try a smaller image.'
+const SESSION_MISSING_MESSAGE = 'Session not found. Please sign in again.'
+const NETWORK_ERROR_MESSAGE = 'Could not reach the server. Try again.'
+const UNKNOWN_ERROR_MESSAGE = 'Something went wrong. Try again.'
+const IMAGE_SOURCE_MESSAGE = 'Enter a valid https image link or upload an image.'
 
 type FieldErrors = Record<string, string>
 type AuthFieldErrors = NonNullable<NonNullable<AuthFormState>['fieldErrors']>
@@ -203,7 +203,7 @@ export async function fetchPublicProfile(username: string): Promise<AccountSnaps
 
 export async function isUsernameAvailable(username: string): Promise<boolean> {
   const response = await fetch(`${USERNAME_API}?username=${encodeURIComponent(username)}`, { cache: 'no-store' })
-  if (!response.ok) throw new Error('Müsaitlik kontrol edilemedi.')
+  if (!response.ok) throw new Error('Could not check availability.')
 
   const { available } = (await response.json()) as { available: boolean }
   return available
@@ -293,7 +293,7 @@ export async function saveProfileDetails(profileId: string, input: ProfileDetail
   if (avatarUrl && isImageSource(avatarUrl) && needsFeroxy(profileId, avatarUrl, 'avatar')) {
     fieldErrors.avatar_url = ANIMATED_MEDIA_MESSAGE
   }
-  if (!displayName) fieldErrors.display_name = 'Görünen ad boş olamaz.'
+  if (!displayName) fieldErrors.display_name = 'Display name cannot be empty.'
   withLengthCheck(fieldErrors, 'display_name', displayName, DISPLAY_NAME_MAX_LENGTH)
   withLengthCheck(fieldErrors, 'location', location, LOCATION_MAX_LENGTH)
   withLengthCheck(fieldErrors, 'bio', bio, BIO_MAX_LENGTH)
@@ -319,7 +319,7 @@ export async function saveBackground(profileId: string, input: BackgroundInput):
   if (input.kind === 'preset') {
     const preset = input.preset
     if (!isBackgroundPresetId(preset)) {
-      return { status: 'error', message: 'Bir arka plan seç.' }
+      return { status: 'error', message: 'Choose a background.' }
     }
     return saveAccount(profileId, (account) => {
       account.profile = { ...account.profile, background_kind: 'preset', background_value: preset }
@@ -344,7 +344,7 @@ export async function saveMusic(profileId: string, input: MusicInput): Promise<S
   const songTitle = input.song_title.trim()
   const fieldErrors: FieldErrors = {}
 
-  if (songUrl && !isMp3Url(songUrl)) fieldErrors.song_url = 'Doğrudan bir https .mp3 bağlantısı gir.'
+  if (songUrl && !isMp3Url(songUrl)) fieldErrors.song_url = 'Enter a direct https .mp3 link.'
   withLengthCheck(fieldErrors, 'song_title', songTitle, SONG_TITLE_MAX_LENGTH)
 
   if (Object.keys(fieldErrors).length > 0) {
@@ -373,7 +373,7 @@ export async function saveSocialLinks(
     if (!url || !getSocialPlatform(row.platform)) continue
 
     if (!isHttpsUrl(url)) {
-      fieldErrors[`social_${row.platform}`] = 'Doğrudan bir https bağlantısı gir.'
+      fieldErrors[`social_${row.platform}`] = 'Enter a valid https link or username.'
       continue
     }
     links.push({ platform: row.platform, url })
@@ -388,7 +388,7 @@ export async function saveSocialLinks(
   })
 }
 
-const ANIMATED_MEDIA_MESSAGE = 'Hareketli GIF / video için aktif Feroxy üyeliği gerekir. /feroxy sayfasına göz at.'
+const ANIMATED_MEDIA_MESSAGE = 'Animated GIFs and videos require an active Feroxy membership. See /feroxy.'
 
 // Yeni (değişen) hareketli görsel için Feroxy gerekir; önceden kaydedilmiş olanlar korunur.
 function needsFeroxy(profileId: string, value: string, field: 'avatar' | 'background'): boolean {
@@ -401,7 +401,7 @@ function needsFeroxy(profileId: string, value: string, field: 'avatar' | 'backgr
 }
 
 function withLengthCheck(fieldErrors: FieldErrors, key: string, value: string, max: number): void {
-  if (value.length > max) fieldErrors[key] = `En fazla ${max} karakter kullanabilirsin.`
+  if (value.length > max) fieldErrors[key] = `Use at most ${max} characters.`
 }
 
 function isImageSource(value: string): boolean {

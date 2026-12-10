@@ -33,16 +33,16 @@ import {
 const MAX_DATA_IMAGE_LENGTH = 700_000
 const PASSWORD_ITERATIONS = 150_000
 const PASSWORD_KEY_LENGTH = 32
-const INVALID_FORM_MESSAGE = 'Bilgileri kontrol et.'
-const INVALID_LOGIN_MESSAGE = 'E-posta veya şifre hatalı.'
-const SESSION_EXPIRED_MESSAGE = 'Oturum bulunamadı. Tekrar giriş yap.'
-const PASSWORD_MISMATCH_MESSAGE = 'Şifreler eşleşmiyor.'
-const DISPLAY_NAME_REQUIRED_MESSAGE = 'Görünen ad boş olamaz.'
-const IMAGE_SOURCE_MESSAGE = 'Geçerli bir https görsel bağlantısı gir veya bir görsel yükle.'
-const BACKGROUND_MESSAGE = 'Bir arka plan seç.'
-const SONG_URL_MESSAGE = 'Doğrudan bir https .mp3 bağlantısı gir.'
-const SOCIAL_URL_MESSAGE = 'Doğrudan bir https bağlantısı gir.'
-const UNKNOWN_PLATFORM_MESSAGE = 'Bilinmeyen bir bağlantı türü var.'
+const INVALID_FORM_MESSAGE = 'Please check your details.'
+const INVALID_LOGIN_MESSAGE = 'Email or password is incorrect.'
+const SESSION_EXPIRED_MESSAGE = 'Session not found. Please sign in again.'
+const PASSWORD_MISMATCH_MESSAGE = 'Passwords do not match.'
+const DISPLAY_NAME_REQUIRED_MESSAGE = 'Display name cannot be empty.'
+const IMAGE_SOURCE_MESSAGE = 'Enter a valid https image link or upload an image.'
+const BACKGROUND_MESSAGE = 'Choose a background.'
+const SONG_URL_MESSAGE = 'Enter a direct https .mp3 link.'
+const SOCIAL_URL_MESSAGE = 'Enter a valid https link or username.'
+const UNKNOWN_PLATFORM_MESSAGE = 'There is an unknown link type.'
 
 type FieldErrors = Record<string, string>
 
@@ -240,7 +240,7 @@ function parseLinks(value: unknown, fieldErrors: FieldErrors): SocialLink[] {
   return links
 }
 
-const ANIMATED_MEDIA_MESSAGE = 'Hareketli GIF / video için aktif Feroxy üyeliği gerekir.'
+const ANIMATED_MEDIA_MESSAGE = 'Animated GIFs and videos require an active Feroxy membership.'
 
 type ProfileContext = { feroxyActive: boolean; currentAvatar: string | null; currentBackground: string }
 
@@ -348,11 +348,11 @@ export async function registerAccount(body: unknown): Promise<{ token: string; a
 
     const usernameError = validateUsername(username)
     if (usernameError) fieldErrors.username = usernameError
-    else if (lookupHandle(state, username)) fieldErrors.username = `@${username} zaten alınmış.`
+    else if (lookupHandle(state, username)) fieldErrors.username = `@${username} is already taken.`
 
     const emailError = validateEmail(email)
     if (emailError) fieldErrors.email = emailError
-    else if (findAccountByEmail(state, email)) fieldErrors.email = 'Bu e-posta ile zaten bir hesap var.'
+    else if (findAccountByEmail(state, email)) fieldErrors.email = 'An account with this email already exists.'
 
     const passwordError = validatePassword(password)
     if (passwordError) fieldErrors.password = passwordError
@@ -381,7 +381,7 @@ export async function registerAccount(body: unknown): Promise<{ token: string; a
         {
           id: randomUUID(),
           amount: START_COINS,
-          label: 'Hoş geldin bonusu',
+          label: 'Welcome bonus',
           createdAt: new Date().toISOString(),
         },
       ],

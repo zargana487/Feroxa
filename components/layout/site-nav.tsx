@@ -9,10 +9,10 @@ import { fetchWallet } from '@/lib/economy-client'
 import { cn } from '@/lib/utils'
 
 const LINKS = [
-  { href: '/market', label: 'İsim Pazarı' },
-  { href: '/kesfet', label: 'Keşfet' },
-  { href: '/gorevler', label: 'Görevler' },
-  { href: '/oyunlar', label: 'Oyunlar' },
+  { href: '/market', label: 'Handle Market' },
+  { href: '/kesfet', label: 'Explore' },
+  { href: '/gorevler', label: 'Quests' },
+  { href: '/oyunlar', label: 'Games' },
   { href: '/dev-panel', label: 'Badge' },
 ] as const
 
@@ -70,7 +70,7 @@ export function SiteNav() {
                 className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
               >
                 <LayoutDashboard className="size-4" aria-hidden="true" />
-                Panel
+                Dashboard
               </Link>
             </>
           ) : wallet === null ? (
@@ -79,13 +79,13 @@ export function SiteNav() {
                 href="/login"
                 className="rounded-xl px-3 py-2 text-sm font-medium text-muted-foreground transition hover:text-foreground"
               >
-                Giriş yap
+                Log in
               </Link>
               <Link
                 href="/register"
                 className="rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition hover:opacity-90"
               >
-                Kayıt ol
+                Sign up
               </Link>
             </>
           ) : null}

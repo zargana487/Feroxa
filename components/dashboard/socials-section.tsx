@@ -54,7 +54,7 @@ export function SocialsSection({ profileId, links, onSaved }: SocialsSectionProp
   return (
     <form action={formAction} className="space-y-6">
       {rows.length === 0 && (
-        <p className="text-sm text-muted-foreground">Henüz bağlantı yok. Aşağıdan bir tane ekle.</p>
+        <p className="text-sm text-muted-foreground">No links yet. Add one below.</p>
       )}
 
       <ul className="space-y-4">
@@ -76,14 +76,12 @@ export function SocialsSection({ profileId, links, onSaved }: SocialsSectionProp
                 <input
                   id={fieldKey}
                   name={fieldKey}
-                  type={platform.id === 'jubbio' ? 'text' : 'url'}
+                  type="text"
+                  autoComplete="off"
+                  spellCheck={false}
                   value={row.url}
                   onChange={(event) => updateRowUrl(row.platform, event.target.value)}
-                  placeholder={
-                    platform.id === 'jubbio'
-                      ? 'kullaniciadi veya https://jubbio.net/kullaniciadi'
-                      : `https://${platform.domains[0]}/yourname`
-                  }
+                  placeholder={`Username or https://${platform.domains[0]}/username`}
                   aria-invalid={fieldError ? true : undefined}
                   aria-describedby={fieldError ? `${fieldKey}-error` : undefined}
                   className={inputClass}
@@ -97,7 +95,7 @@ export function SocialsSection({ profileId, links, onSaved }: SocialsSectionProp
               <button
                 type="button"
                 onClick={() => removeRow(row.platform)}
-                aria-label={`${platform.label} bağlantısını kaldır`}
+                aria-label={`Remove ${platform.label} link`}
                 className="mt-6 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-border text-muted-foreground transition hover:bg-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
               >
                 <Trash2 className="h-4 w-4" aria-hidden="true" />
@@ -110,7 +108,7 @@ export function SocialsSection({ profileId, links, onSaved }: SocialsSectionProp
       {availablePlatforms.length > 0 && (
         <div className="flex flex-col gap-3 sm:flex-row">
           <label htmlFor="add-social-platform" className="sr-only">
-            Eklenecek platformu seç
+            Choose a platform to add
           </label>
           <select
             id="add-social-platform"
@@ -118,7 +116,7 @@ export function SocialsSection({ profileId, links, onSaved }: SocialsSectionProp
             onChange={(event) => setPlatformToAdd(event.target.value as SocialPlatformId | '')}
             className={`${inputClass} sm:max-w-xs`}
           >
-            <option value="">Platform seç</option>
+            <option value="">Choose a platform</option>
             {availablePlatforms.map((platform) => (
               <option key={platform.id} value={platform.id}>
                 {platform.label}
@@ -132,7 +130,7 @@ export function SocialsSection({ profileId, links, onSaved }: SocialsSectionProp
             className="inline-flex items-center justify-center gap-2 rounded-xl border border-border px-4 py-3 text-sm font-medium text-foreground transition hover:bg-secondary disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-ring"
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
-            Bağlantı ekle
+            Add link
           </button>
         </div>
       )}
@@ -141,8 +139,8 @@ export function SocialsSection({ profileId, links, onSaved }: SocialsSectionProp
         <div className="min-w-0 flex-1">
           <SaveStatus state={state} />
         </div>
-        <SubmitButton pendingLabel="Kaydediliyor" className="ml-auto">
-          Bağlantıları kaydet
+        <SubmitButton pendingLabel="Saving" className="ml-auto">
+          Save links
         </SubmitButton>
       </div>
     </form>
