@@ -2,6 +2,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { Redis } from '@upstash/redis'
 import type { FeroxyPlanId, FeroxyTier } from '@/lib/feroxy'
+import type { FtcMarketState } from '@/lib/ftc'
 import type { BadgeId, Profile, SocialLink, WalletTransaction } from '@/lib/types'
 
 export type Account = {
@@ -34,6 +35,7 @@ export type Account = {
   processedPayments?: string[]
   wheelSpunAt?: string | null
   redeemedPromos?: string[]
+  ftcUnits?: number
 }
 
 export type Handle = {
@@ -69,6 +71,7 @@ export type StoreState = {
   handles: Record<string, Handle>
   paymentRequests?: PaymentRequest[]
   promoCodes?: Record<string, PromoCode>
+  ftcMarket?: FtcMarketState
 }
 
 type LegacyEntry = [
@@ -114,6 +117,7 @@ function normalizeState(state: StoreState): StoreState {
     account.processedPayments ??= []
     account.wheelSpunAt ??= null
     account.redeemedPromos ??= []
+    account.ftcUnits ??= 0
   }
   for (const handle of Object.values(state.handles)) {
     handle.likes ??= []

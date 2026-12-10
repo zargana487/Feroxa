@@ -6,15 +6,19 @@ import useSWR from 'swr'
 import { Coins, Dices, Loader2 } from 'lucide-react'
 import { SpinWheel } from '@/components/games/Spin-wheel'
 import { BlackjackGame } from '@/components/games/Blackjack'
+import { FtcMarket } from '@/components/economy/ftc-market'
+import { CoinFlip } from '@/components/games/coin-flip'
+import { SlotMachine } from '@/components/games/slot-machine'
+import { Spinner } from '@/components/ui/spinner'
 import { fetchWallet } from '@/lib/economy-client'
 import { playGame, type GameResult } from '@/lib/feroxy-client'
 import { cn } from '@/lib/utils'
 
 const MIN_BET = 10
-const MAX_BET = 1_000_000
+const MAX_BET = 100_000_000
 const SYMBOLS = ['🍒', '🍋', '🔔', '⭐', '7️⃣']
 
-type GameId = 'slot' | 'coinflip' | 'blackjack' | 'wheel'
+type GameId = 'slot' | 'coinflip' | 'blackjack' | 'wheel' | 'ftc'
 
 function randomSymbol(): string {
   return SYMBOLS[Math.floor(Math.random() * SYMBOLS.length)]
@@ -44,7 +48,9 @@ export function GamesBoard() {
         </p>
       </header>
 
-      {wallet === null ? (
+      {wallet === undefined ? (
+        <Spinner className="py-10" />
+      ) : wallet === null ? (
         <p className="rounded-2xl border border-border bg-card p-6 text-sm text-muted-foreground">
           Oynamak için{' '}
           <Link href="/login" className="underline underline-offset-2 hover:text-foreground">
@@ -66,6 +72,7 @@ export function GamesBoard() {
                   { id: 'coinflip', label: 'Yazı / Tura' },
                   { id: 'blackjack', label: 'Blackjack (21)' },
                   { id: 'wheel', label: 'Günlük Çark' },
+                  { id: 'ftc', label: 'FTC (FeroxaCoin)' },
                 ] as const
               ).map((item) => (
                 <button
@@ -85,7 +92,7 @@ export function GamesBoard() {
             </div>
           </div>
 
-          {game !== 'wheel' && (
+          {game !== 'wheel' && game !== 'ftc' && (
             <div className="flex flex-col gap-2 rounded-2xl border border-border bg-card p-4">
               <label htmlFor="bet" className="text-sm font-medium">
                 Bahis (Jeton)
@@ -138,6 +145,7 @@ export function GamesBoard() {
               }}
             />
           )}
+          {game === 'ftc' && <FtcMarket onTraded={() => void mutate()} />}
           {game === 'wheel' && (
             <SpinWheel
               onWinCoins={(eklenecek) => {

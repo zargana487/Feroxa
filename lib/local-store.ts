@@ -245,9 +245,9 @@ export async function signIn(input: LoginInput): Promise<AuthResult> {
   }
 }
 
-async function pushAccount(account: AccountSnapshot): Promise<void> {
+async function pushAccount(account: AccountSnapshot): Promise<SaveState> {
   const session = readSession()
-  if (!session) return
+  if (!session) return { status: 'error', message: SESSION_MISSING_MESSAGE }
 
   try {
     const { ok, data } = await sendToApi<{ account: AccountSnapshot }>(
@@ -255,26 +255,33 @@ async function pushAccount(account: AccountSnapshot): Promise<void> {
       { profile: account.profile, links: account.links },
       session.token,
     )
-    if (!ok) console.error('Profile sync was rejected:', data.error)
-  } catch (error) {
-    // Every save sends the full profile, so the next successful save repairs a missed sync.
-    console.error('Profile sync failed; the next save will retry.', error)
+    if (!ok) {
+      return { status: 'error', message: data.error ?? UNKNOWN_ERROR_MESSAGE, fieldErrors: data.fieldErrors }
+    }
+    if (data.account) cacheAccount(data.account)
+    return { status: 'saved', message: SAVED_MESSAGE }
+  } catch {
+    return { status: 'error', message: NETWORK_ERROR_MESSAGE }
   }
 }
 
-function saveAccount(profileId: string, update: (account: AccountSnapshot) => void): SaveState {
+// A save counts only after the server accepts it, so the profile page and the panel never disagree.
+async function saveAccount(profileId: string, update: (account: AccountSnapshot) => void): Promise<SaveState> {
   const cache = readCache()
-  const account = Object.values(cache).find((candidate) => candidate.profile.id === profileId)
-  if (!account) return { status: 'error', message: SESSION_MISSING_MESSAGE }
+  const entry = Object.entries(cache).find(([, candidate]) => candidate.profile.id === profileId)
+  if (!entry) return { status: 'error', message: SESSION_MISSING_MESSAGE }
 
+  const [key, account] = entry
+  const previous = structuredClone(account)
   update(account)
   if (!writeJsonStorage(CACHE_KEY, cache)) return { status: 'error', message: STORAGE_FULL_MESSAGE }
 
-  void pushAccount(account)
-  return { status: 'saved', message: SAVED_MESSAGE }
+  const result = await pushAccount(account)
+  if (result.status === 'error') writeJsonStorage(CACHE_KEY, { ...cache, [key]: previous })
+  return result
 }
 
-export function saveProfileDetails(profileId: string, input: ProfileDetailsInput): SaveState {
+export async function saveProfileDetails(profileId: string, input: ProfileDetailsInput): Promise<SaveState> {
   const avatarUrl = input.avatar_url.trim()
   const displayName = input.display_name.trim()
   const location = input.location.trim()
@@ -308,7 +315,7 @@ export function saveProfileDetails(profileId: string, input: ProfileDetailsInput
   })
 }
 
-export function saveBackground(profileId: string, input: BackgroundInput): SaveState {
+export async function saveBackground(profileId: string, input: BackgroundInput): Promise<SaveState> {
   if (input.kind === 'preset') {
     const preset = input.preset
     if (!isBackgroundPresetId(preset)) {
@@ -332,7 +339,7 @@ export function saveBackground(profileId: string, input: BackgroundInput): SaveS
   })
 }
 
-export function saveMusic(profileId: string, input: MusicInput): SaveState {
+export async function saveMusic(profileId: string, input: MusicInput): Promise<SaveState> {
   const songUrl = input.song_url.trim()
   const songTitle = input.song_title.trim()
   const fieldErrors: FieldErrors = {}
@@ -353,10 +360,10 @@ export function saveMusic(profileId: string, input: MusicInput): SaveState {
   })
 }
 
-export function saveSocialLinks(
+export async function saveSocialLinks(
   profileId: string,
   rows: { platform: SocialPlatformId; url: string }[],
-): SaveState {
+): Promise<SaveState> {
   const fieldErrors: FieldErrors = {}
   const links: SocialLink[] = []
 

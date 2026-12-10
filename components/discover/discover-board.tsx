@@ -2,7 +2,6 @@
 
 import Link from 'next/link'
 import useSWR from 'swr'
-import { BadgeChips } from '@/components/economy/badge-chips'
 import { Spinner } from '@/components/ui/spinner'
 import { fetchJson } from '@/lib/economy-client'
 import type { Leaderboards } from '@/lib/types'
@@ -46,7 +45,6 @@ export function DiscoverBoard() {
                 </span>
                 <span className="shrink-0 tabular-nums text-muted-foreground">{`${wallet.coins.toLocaleString('tr-TR')} Jeton`}</span>
               </div>
-              <BadgeChips badges={wallet.badges} />
             </li>
           ))}
         </ol>

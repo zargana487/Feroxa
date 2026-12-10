@@ -21,7 +21,7 @@ type ProfileSectionProps = {
 export function ProfileSection({ profile, onSaved }: ProfileSectionProps) {
   const [state, formAction] = useActionState(
     async (_previous: SaveState, formData: FormData): Promise<SaveState> => {
-      const result = saveProfileDetails(profile.id, {
+      const result = await saveProfileDetails(profile.id, {
         avatar_url: String(formData.get('avatar_url') ?? ''),
         display_name: String(formData.get('display_name') ?? ''),
         location: String(formData.get('location') ?? ''),
