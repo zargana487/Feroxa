@@ -1,10 +1,12 @@
 'use client'
 
 import { useActionState, useState, type ChangeEvent } from 'react'
-import { Music, Upload, X } from 'lucide-react'
+import { Loader2, Music, Upload, X } from 'lucide-react'
 import { SaveStatus, TextField } from '@/components/forms/form-fields'
 import { SubmitButton } from '@/components/forms/submit-button'
 import { saveMusic } from '@/lib/local-store'
+import { MAX_MP3_BYTES, isMp3File } from '@/lib/music'
+import { uploadMusicFile } from '@/lib/music-client'
 import { INITIAL_SAVE_STATE, type Profile, type SaveState } from '@/lib/types'
 import { SONG_TITLE_MAX_LENGTH } from '@/lib/validation'
 
@@ -13,50 +15,55 @@ type MusicSectionProps = {
   onSaved: () => void
 }
 
-const MAX_MP3_SIZE_MB = 4
+const MAX_MP3_SIZE_MB = MAX_MP3_BYTES / (1024 * 1024)
+const UPLOADING_MESSAGE = 'Ses dosyası yüklenirken bekle.'
 
 export function MusicSection({ profile, onSaved }: MusicSectionProps) {
-  const [songDataUrl, setSongDataUrl] = useState<string>(profile.song_url ?? '')
+  const [songUrl, setSongUrl] = useState<string>(profile.song_url ?? '')
   const [songTitle, setSongTitle] = useState<string>(profile.song_title ?? '')
   const [fileError, setFileError] = useState<string | null>(null)
+  const [isUploading, setIsUploading] = useState(false)
 
-  function handleFileSelect(e: ChangeEvent<HTMLInputElement>) {
+  async function handleFileSelect(event: ChangeEvent<HTMLInputElement>) {
     setFileError(null)
-    const file = e.target.files?.[0]
+    const file = event.target.files?.[0]
+    event.target.value = ''
     if (!file) return
 
-    if (file.size > MAX_MP3_SIZE_MB * 1024 * 1024) {
+    if (!isMp3File(file)) {
+      setFileError('Yalnızca .mp3 ses dosyası yükleyebilirsin.')
+      return
+    }
+    if (file.size > MAX_MP3_BYTES) {
       setFileError(`Dosya boyutu en fazla ${MAX_MP3_SIZE_MB} MB olabilir.`)
-      e.target.value = ''
       return
     }
 
-    // Dosya adını otomatik parça adı olarak doldur (eğer boşsa)
-    if (!songTitle.trim()) {
-      const cleanName = file.name.replace(/\.[^/.]+$/, '').slice(0, SONG_TITLE_MAX_LENGTH)
-      setSongTitle(cleanName)
+    setIsUploading(true)
+    const result = await uploadMusicFile(file)
+    setIsUploading(false)
+    if (!result.ok) {
+      setFileError(result.message)
+      return
     }
 
-    // Dosyayı oku ve önizleme + kayıt için Data URL'ye çevir
-    const reader = new FileReader()
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        setSongDataUrl(reader.result)
-      }
+    setSongUrl(result.url)
+    if (!songTitle.trim()) {
+      setSongTitle(file.name.replace(/\.[^/.]+$/, '').slice(0, SONG_TITLE_MAX_LENGTH))
     }
-    reader.readAsDataURL(file)
   }
 
   function handleRemoveMusic() {
-    setSongDataUrl('')
+    setSongUrl('')
     setSongTitle('')
     setFileError(null)
   }
 
   const [state, formAction] = useActionState(
     async (_previous: SaveState, formData: FormData): Promise<SaveState> => {
-      const result = saveMusic(profile.id, {
-        song_url: songDataUrl,
+      if (isUploading) return { status: 'error', message: UPLOADING_MESSAGE }
+      const result = await saveMusic(profile.id, {
+        song_url: songUrl,
         song_title: String(formData.get('song_title') ?? songTitle),
       })
       if (result.status === 'saved') onSaved()
@@ -68,25 +75,39 @@ export function MusicSection({ profile, onSaved }: MusicSectionProps) {
   return (
     <form action={formAction} className="space-y-6">
       <p className="text-sm leading-6 text-muted-foreground text-pretty">
-        Cihazından bir MP3 dosyası seç. Seçtiğin anda aşağıda önizlemesini dinleyebilir ve kaydederek profiline ekleyebilirsin.
+        Cihazından bir MP3 dosyası seç. Yükleme bitince önizlemesini dinleyebilir, kaydederek profiline ekleyebilirsin.
       </p>
 
-      {/* MP3 Dosya Seçme Alanı */}
       <div className="space-y-2">
-        <label className="block text-sm font-medium text-foreground">
+        <span className="block text-sm font-medium text-foreground">
           MP3 Dosyası Seç (Maks. {MAX_MP3_SIZE_MB} MB)
-        </label>
-        <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border bg-secondary/30 px-4 py-6 text-center transition hover:bg-secondary/60">
-          <Upload className="h-6 w-6 text-muted-foreground" aria-hidden="true" />
+        </span>
+        <label
+          className={
+            isUploading
+              ? 'flex cursor-wait flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border bg-secondary/30 px-4 py-6 text-center'
+              : 'flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border bg-secondary/30 px-4 py-6 text-center transition hover:bg-secondary/60'
+          }
+        >
+          {isUploading ? (
+            <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" aria-hidden="true" />
+          ) : (
+            <Upload className="h-6 w-6 text-muted-foreground" aria-hidden="true" />
+          )}
           <span className="text-sm font-medium text-foreground">
-            {songDataUrl ? 'Farklı bir MP3 dosyası seç' : 'MP3 dosyası yüklemek için dokun'}
+            {isUploading
+              ? 'Yükleniyor...'
+              : songUrl
+                ? 'Farklı bir MP3 dosyası seç'
+                : 'MP3 dosyası yüklemek için dokun'}
           </span>
           <span className="text-xs text-muted-foreground">Sadece .mp3 ses dosyaları desteklenir</span>
           <input
             type="file"
             accept="audio/mpeg,audio/mp3,.mp3"
             onChange={handleFileSelect}
-            className="hidden"
+            disabled={isUploading}
+            className="sr-only"
           />
         </label>
         {(fileError || state.fieldErrors?.song_url) && (
@@ -94,8 +115,7 @@ export function MusicSection({ profile, onSaved }: MusicSectionProps) {
         )}
       </div>
 
-      {/* Canlı Ses Önizleme Oynatıcısı */}
-      {songDataUrl && (
+      {songUrl && (
         <div className="space-y-3 rounded-xl border border-border bg-secondary/40 p-4">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 text-sm font-medium text-foreground">
@@ -111,16 +131,15 @@ export function MusicSection({ profile, onSaved }: MusicSectionProps) {
               Müziği Kaldır
             </button>
           </div>
-          <audio src={songDataUrl} controls autoPlay className="h-10 w-full" />
+          <audio src={songUrl} controls className="h-10 w-full" />
         </div>
       )}
 
-      {/* Parça Adı */}
       <TextField
         name="song_title"
         label="Parça adı"
         value={songTitle}
-        onChange={(e) => setSongTitle(e.target.value)}
+        onChange={(event) => setSongTitle(event.target.value)}
         maxLength={SONG_TITLE_MAX_LENGTH}
         placeholder="Gece Sürüşü, Sanatçı"
         error={state.fieldErrors?.song_title}

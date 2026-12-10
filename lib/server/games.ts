@@ -5,7 +5,7 @@ import { mutateState } from '@/lib/server/profile-store'
 import { recordTransaction } from '@/lib/server/wallet'
 
 export const MIN_BET = 10
-export const MAX_BET = 1_000_000
+export const MAX_BET = 100_000_000
 
 export const SLOT_SYMBOLS = ['🍒', '🍋', '🔔', '⭐', '7️⃣'] as const
 const JACKPOT_SYMBOL = '7️⃣'
@@ -128,7 +128,9 @@ export async function playCoinFlip(token: string, betInput: number, side: string
 
 export async function playWheel(token: string): Promise<GameResult> {
   return mutateState((state) => {
-    const account = requireAccountByToken(state, token) as typeof account & { wheelClaimedAt?: string | null }
+    const account = requireAccountByToken(state, token) as ReturnType<typeof requireAccountByToken> & {
+      wheelClaimedAt?: string | null
+    }
     const now = Date.now()
 
     if (account.wheelClaimedAt) {

@@ -20,7 +20,7 @@ export function SocialsSection({ profileId, links, onSaved }: SocialsSectionProp
   const [platformToAdd, setPlatformToAdd] = useState<SocialPlatformId | ''>('')
   const [state, formAction] = useActionState(
     async (_previous: SaveState, formData: FormData): Promise<SaveState> => {
-      const result = saveSocialLinks(
+      const result = await saveSocialLinks(
         profileId,
         rows.map((row) => ({
           platform: row.platform,

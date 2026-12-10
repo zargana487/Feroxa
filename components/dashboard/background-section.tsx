@@ -22,7 +22,7 @@ type BackgroundSectionProps = {
 export function BackgroundSection({ profile, onSaved }: BackgroundSectionProps) {
   const [state, formAction] = useActionState(
     async (_previous: SaveState, formData: FormData): Promise<SaveState> => {
-      const result = saveBackground(profile.id, {
+      const result = await saveBackground(profile.id, {
         kind: formData.get('background_kind') === 'image' ? 'image' : 'preset',
         preset: String(formData.get('preset') ?? ''),
         image_url: String(formData.get('image_url') ?? ''),

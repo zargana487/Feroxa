@@ -26,7 +26,6 @@ import { ProfileSection } from '@/components/dashboard/profile-section'
 import { ShareLink } from '@/components/dashboard/share-link'
 import { SocialsSection } from '@/components/dashboard/socials-section'
 import { TasksSection } from '@/components/dashboard/tasks-section'
-import { BadgeChips } from '@/components/economy/badge-chips'
 import { CoinBalance } from '@/components/economy/coin-balance'
 import { EMPTY_WALLET } from '@/lib/economy'
 import type { AccountSnapshot } from '@/lib/local-store'
@@ -56,7 +55,7 @@ type DashboardShellProps = {
 }
 
 export function DashboardShell({ account, onSaved, onEconomyChanged, onSignOut }: DashboardShellProps) {
-  const { profile, links, badges } = account
+  const { profile, links } = account
   const wallet = account.wallet ?? EMPTY_WALLET
   const [activeSection, setActiveSection] = useState<SectionId>('profile')
   useEffect(() => {
@@ -73,7 +72,6 @@ export function DashboardShell({ account, onSaved, onEconomyChanged, onSignOut }
           <div className="flex min-w-0 flex-col gap-2">
             <h1 className="text-base font-semibold">Panel</h1>
             <ShareLink username={profile.username} />
-            <BadgeChips badges={badges} />
             {wallet.feroxy.tier && wallet.feroxy.active && wallet.feroxy.daysToNext !== null && !wallet.feroxy.manualTier && (
               <button
                 type="button"
