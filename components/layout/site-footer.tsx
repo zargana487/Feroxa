@@ -22,11 +22,6 @@ export function SiteFooter() {
             </Link>
           </li>
           <li>
-            <Link href="/oyunlar" className="hover:text-foreground">
-              Games
-            </Link>
-          </li>
-          <li>
             <Link href="/feroxy" className="hover:text-foreground">
               Feroxy
             </Link>
