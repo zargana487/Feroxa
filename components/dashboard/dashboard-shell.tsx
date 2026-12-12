@@ -29,12 +29,14 @@ import { MusicSection } from '@/components/dashboard/music-section'
 import { ProfileSection } from '@/components/dashboard/profile-section'
 import { ShareLink } from '@/components/dashboard/share-link'
 import { WrappedSection } from '@/components/dashboard/wrapped-section'
+import { WrappedStory, type WrappedMode } from '@/components/dashboard/wrapped-story'
 import { SocialsSection } from '@/components/dashboard/socials-section'
 import { TasksSection } from '@/components/dashboard/tasks-section'
 import { CoinBalance } from '@/components/economy/coin-balance'
 import { EMPTY_WALLET } from '@/lib/economy'
 import type { AccountSnapshot } from '@/lib/local-store'
 import { cn } from '@/lib/utils'
+import { SAMPLE_WRAPPED } from '@/lib/wrapped'
 
 const SECTIONS = [
   { id: 'profile', label: 'Profile', icon: UserRound },
@@ -66,6 +68,10 @@ export function DashboardShell({ account, onSaved, onEconomyChanged, onSignOut }
   const { profile, links } = account
   const wallet = account.wallet ?? EMPTY_WALLET
   const [activeSection, setActiveSection] = useState<SectionId>('profile')
+  const [wrappedOpen, setWrappedOpen] = useState(false)
+  const [wrappedMode, setWrappedMode] = useState<WrappedMode>('self')
+  const isOwner = profile.username === '00'
+  const wrapped = account.wrapped
   useEffect(() => {
     const requested = new URLSearchParams(window.location.search).get('bolum')
     if (requested === 'arkadaslar') setActiveSection('friends')
@@ -104,6 +110,12 @@ export function DashboardShell({ account, onSaved, onEconomyChanged, onSignOut }
               <Trophy className="h-4 w-4" aria-hidden="true" />
               Explore
             </Link>
+            {isOwner && wrapped && (
+              <button type="button" onClick={() => setWrappedOpen(true)} className={HEADER_LINK_CLASS}>
+                <Film className="h-4 w-4" aria-hidden="true" />
+                Sarılmış Önizle
+              </button>
+            )}
             <Link
               href={`/${profile.username}`}
               target="_blank"
@@ -174,7 +186,23 @@ export function DashboardShell({ account, onSaved, onEconomyChanged, onSignOut }
           {activeSection === 'effects' && (
             <EffectsSection wallet={wallet} profile={profile} onChanged={onEconomyChanged} />
           )}
-          {activeSection === 'wrapped' && <WrappedSection profile={profile} links={links} wallet={wallet} />}
+          {activeSection === 'wrapped' && (
+            <WrappedSection
+              profile={profile}
+              links={links}
+              wallet={wallet}
+              wrapped={wrapped}
+              onPreview={() => setWrappedOpen(true)}
+            />
+          )}
+          {wrappedOpen && wrapped && (
+            <WrappedStory
+              stats={isOwner && wrappedMode === 'sample' ? SAMPLE_WRAPPED : wrapped}
+              mode={isOwner ? wrappedMode : null}
+              onModeChange={isOwner ? setWrappedMode : undefined}
+              onClose={() => setWrappedOpen(false)}
+            />
+          )}
         </section>
       </div>
     </div>

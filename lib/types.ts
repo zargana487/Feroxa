@@ -2,6 +2,7 @@ import type { BadgeId } from '@/lib/badges'
 import type { FeroxyStatus, ProfileStyle } from '@/lib/feroxy'
 import type { CustomEffect, ProfileEffectId } from '@/lib/effects'
 import type { SocialPlatformId } from '@/lib/social-platforms'
+import type { WrappedStats } from '@/lib/wrapped'
 
 export type { BadgeId } from '@/lib/badges'
 
@@ -85,6 +86,7 @@ export type AccountSnapshot = {
   wallet?: WalletSnapshot
   // Herkese açık: sahibin aktif Feroxy üyeliği var mı (görünüm özellikleri için).
   feroxyActive?: boolean
+  wrapped?: WrappedStats
 }
 
 export type MarketListing = {

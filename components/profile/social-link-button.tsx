@@ -1,13 +1,18 @@
+'use client'
+
 import type { CSSProperties } from 'react'
 import { SocialIcon } from '@/components/social-icon'
+import { getSessionToken } from '@/lib/local-store'
+import { trackProfileEvent } from '@/lib/profile-events'
 import { getSocialPlatform, resolveSocialHref } from '@/lib/social-platforms'
 import type { SocialLink } from '@/lib/types'
 
 type SocialLinkButtonProps = {
   link: SocialLink
+  username?: string
 }
 
-export function SocialLinkButton({ link }: SocialLinkButtonProps) {
+export function SocialLinkButton({ link, username }: SocialLinkButtonProps) {
   const platform = getSocialPlatform(link.platform)
   if (!platform) return null
 
@@ -17,6 +22,9 @@ export function SocialLinkButton({ link }: SocialLinkButtonProps) {
       href={resolveSocialHref(link.platform, link.url)}
       target="_blank"
       rel="noopener noreferrer me"
+      onClick={() => {
+        if (username) trackProfileEvent(username, { type: 'link', platform: link.platform }, getSessionToken())
+      }}
       aria-label={`${platform.label} profili`}
       title={platform.label}
       style={{ '--brand': platform.brandColor } as CSSProperties}

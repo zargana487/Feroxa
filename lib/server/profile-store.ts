@@ -53,6 +53,8 @@ export type Handle = {
   // Benzersiz görüntüleyicilerin IP karmaları; bir ziyaretçi profili yalnızca bir kez sayar.
   viewerHashes?: string[]
   paidViewMilestones?: number[]
+  linkClicks?: Record<string, number>
+  musicPlays?: number
 }
 
 export type PaymentRequest = {
@@ -135,6 +137,8 @@ function normalizeState(state: StoreState): StoreState {
     handle.likes ??= []
     handle.viewerHashes ??= []
     handle.paidViewMilestones ??= []
+    handle.linkClicks ??= {}
+    handle.musicPlays ??= 0
   }
   state.paymentRequests ??= []
   state.promoCodes ??= {}

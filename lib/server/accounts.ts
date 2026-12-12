@@ -26,6 +26,7 @@ import {
   type StoreState,
 } from '@/lib/server/profile-store'
 import { recordTransaction } from '@/lib/server/transactions'
+import { buildWrappedStats } from '@/lib/server/wrapped'
 import type { AccountSnapshot, BackgroundKind, BadgeId, Profile, SocialLink, TaskStatus, WalletSnapshot } from '@/lib/types'
 import {
   BIO_MAX_LENGTH,
@@ -210,6 +211,7 @@ export function buildAccountSnapshot(state: StoreState, account: Account): Accou
     badges: accountBadges(state, account),
     wallet: buildWallet(state, account),
     feroxyActive: accountFeroxy(account).active,
+    wrapped: buildWrappedStats(state, handle, accountFeroxy(account).active),
   }
 }
 
