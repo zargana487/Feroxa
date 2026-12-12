@@ -105,7 +105,7 @@ export function ProfileCard({ profile, links, viewCount, badges = [], style = nu
         <ul className="mt-6 flex flex-wrap justify-center gap-3">
           {links.map((link) => (
             <li key={link.platform}>
-              <SocialLinkButton link={link} />
+              <SocialLinkButton link={link} username={profile.username} />
             </li>
           ))}
         </ul>

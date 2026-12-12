@@ -7,6 +7,8 @@ import { ProfileEffect } from '@/components/profile/profile-effect'
 import { CursorTrail } from '@/components/profile/cursor-trail'
 import { ProfileCard } from '@/components/profile/profile-card'
 import { ProfileSocialBar } from '@/components/profile/profile-social-bar'
+import { getSessionToken } from '@/lib/local-store'
+import { trackProfileEvent } from '@/lib/profile-events'
 import { DEFAULT_OVERLAY_TEXT, LEGACY_OVERLAY_TEXT } from '@/lib/profile-defaults'
 import type { BadgeId, Profile, SocialLink } from '@/lib/types'
 import { cn } from '@/lib/utils'
@@ -38,7 +40,10 @@ export function ProfileExperience({ profile, links, viewCount, badges = [], fero
 
     audio.volume = volume
     audio.muted = muted
-    audio.play().catch(() => undefined)
+    audio
+      .play()
+      .then(() => trackProfileEvent(profile.username, { type: 'music' }, getSessionToken()))
+      .catch(() => undefined)
   }
 
   function toggleMute() {
