@@ -3,6 +3,7 @@
 import { useRef, useState } from 'react'
 import { AudioControl } from '@/components/profile/audio-control'
 import { ProfileBackground } from '@/components/profile/profile-background'
+import { ProfileEffect } from '@/components/profile/profile-effect'
 import { CursorTrail } from '@/components/profile/cursor-trail'
 import { ProfileCard } from '@/components/profile/profile-card'
 import { ProfileSocialBar } from '@/components/profile/profile-social-bar'
@@ -78,6 +79,11 @@ export function ProfileExperience({ profile, links, viewCount, badges = [], fero
         </span>
       </button>
 
+      {profile.effect && (
+        <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-0">
+          <ProfileEffect effect={profile.effect} custom={profile.custom_effect ?? null} />
+        </div>
+      )}
       {style?.cursorTrail && entered && <CursorTrail color={style.cursorColor} />}
 
       <main className="relative flex min-h-dvh flex-col items-center justify-center px-4 py-20 sm:px-6">

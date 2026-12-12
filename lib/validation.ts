@@ -7,7 +7,7 @@ export const BIO_MAX_LENGTH = 160
 export const LOCATION_MAX_LENGTH = 40
 export const OVERLAY_TEXT_MAX_LENGTH = 40
 export const SONG_TITLE_MAX_LENGTH = 60
-export const URL_MAX_LENGTH = 500
+export const URL_MAX_LENGTH = 1000
 
 const USERNAME_PATTERN = /^[a-z0-9][a-z0-9_.]*$/
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/

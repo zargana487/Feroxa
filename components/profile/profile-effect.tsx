@@ -1,40 +1,38 @@
 import { Crown } from 'lucide-react'
-import styles from '@/components/profile/profile-effect.module.css'
-import type { ProfileEffectId } from '@/lib/effects'
-import { cn } from '@/lib/utils'
+import { EffectCanvas } from '@/components/effects/effect-canvas'
+import type { CustomEffect, ProfileEffectId } from '@/lib/effects'
 
-const PARTICLE_EFFECTS: ReadonlySet<ProfileEffectId> = new Set(['radioactive', 'fire', 'snow', 'sakura'])
+const DARK_VOID_STYLE = {
+  background:
+    'radial-gradient(circle at 50% 0%, rgba(88, 28, 135, 0.35), transparent 60%), radial-gradient(ellipse at center, transparent 35%, rgba(0, 0, 0, 0.85) 80%)',
+}
 
-// Fixed values keep server and client markup identical.
-const PARTICLES = Array.from({ length: 14 }, (_, index) => ({
-  left: `${(index * 37) % 100}%`,
-  delay: `-${((index * 0.7) % 6).toFixed(2)}s`,
-  duration: `${(5 + (index % 5)).toFixed(1)}s`,
-  size: `${4 + ((index * 3) % 5)}px`,
-}))
+const GOLDEN_GLOW_STYLE = {
+  background: 'radial-gradient(circle at 50% 0%, rgba(251, 191, 36, 0.28), transparent 55%)',
+}
 
 type ProfileEffectProps = {
   effect: ProfileEffectId
+  custom?: CustomEffect | null
 }
 
-export function ProfileEffect({ effect }: ProfileEffectProps) {
-  return (
-    <div aria-hidden="true" className={cn(styles.effect, styles[effect])}>
-      {effect === 'golden-crown' && <Crown className={styles.crown} />}
-      {PARTICLE_EFFECTS.has(effect) &&
-        PARTICLES.map((particle, index) => (
-          <span
-            key={index}
-            className={styles.particle}
-            style={{
-              left: particle.left,
-              width: particle.size,
-              height: particle.size,
-              animationDelay: particle.delay,
-              animationDuration: particle.duration,
-            }}
-          />
-        ))}
-    </div>
-  )
+// Canvas-driven effects render through EffectCanvas; the two gradient-only effects stay as plain CSS layers.
+export function ProfileEffect({ effect, custom = null }: ProfileEffectProps) {
+  if (effect === 'dark-void') {
+    return <div aria-hidden="true" className="pointer-events-none absolute inset-0" style={DARK_VOID_STYLE} />
+  }
+
+  if (effect === 'golden-crown') {
+    return (
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 flex items-start justify-center pt-6"
+        style={GOLDEN_GLOW_STYLE}
+      >
+        <Crown className="h-10 w-10 text-amber-300 drop-shadow-[0_0_12px_rgba(251,191,36,0.8)]" />
+      </div>
+    )
+  }
+
+  return <EffectCanvas effect={effect} custom={custom} />
 }

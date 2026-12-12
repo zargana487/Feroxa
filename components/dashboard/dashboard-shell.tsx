@@ -16,9 +16,11 @@ import {
   UserRound,
   Users,
   Wand2,
+  WandSparkles,
   Film,
 } from 'lucide-react'
 import { BackgroundSection } from '@/components/dashboard/background-section'
+import { CreatorSection } from '@/components/dashboard/creator-section'
 import { EffectsSection } from '@/components/dashboard/effects-section'
 import { FeroxySection } from '@/components/dashboard/feroxy-section'
 import { FriendsSection } from '@/components/dashboard/friends-section'
@@ -43,6 +45,7 @@ const SECTIONS = [
   { id: 'handles', label: 'My Handles', icon: AtSign },
   { id: 'friends', label: 'Friends & Requests', icon: Users },
   { id: 'feroxy', label: 'Feroxy', icon: Sparkles },
+  { id: 'creator', label: 'Creator', icon: WandSparkles },
   { id: 'effects', label: 'Effects', icon: Wand2 },
   { id: 'wrapped', label: 'Wrapped', icon: Film },
 ] as const
@@ -167,6 +170,7 @@ export function DashboardShell({ account, onSaved, onEconomyChanged, onSignOut }
           {activeSection === 'feroxy' && (
             <FeroxySection wallet={wallet} profile={profile} onChanged={onEconomyChanged} />
           )}
+          {activeSection === 'creator' && <CreatorSection profile={profile} wallet={wallet} onSaved={onSaved} />}
           {activeSection === 'effects' && (
             <EffectsSection wallet={wallet} profile={profile} onChanged={onEconomyChanged} />
           )}

@@ -19,6 +19,8 @@ import {
   isHttpsUrl,
   isMp3Url,
 } from '@/lib/validation'
+import type { CustomEffect } from '@/lib/effects'
+import type { BadgeId } from '@/lib/types'
 
 export type { AccountSnapshot } from '@/lib/types'
 
@@ -365,6 +367,18 @@ export async function saveMusic(profileId: string, input: MusicInput): Promise<S
       song_url: songUrl || null,
       song_title: songUrl && songTitle ? songTitle : null,
     }
+  })
+}
+
+export async function saveCustomEffect(profileId: string, effect: CustomEffect): Promise<SaveState> {
+  return saveAccount(profileId, (account) => {
+    account.profile = { ...account.profile, custom_effect: effect }
+  })
+}
+
+export async function saveBadgeVisibility(profileId: string, hiddenBadges: BadgeId[]): Promise<SaveState> {
+  return saveAccount(profileId, (account) => {
+    account.profile = { ...account.profile, hidden_badges: hiddenBadges }
   })
 }
 

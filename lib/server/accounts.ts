@@ -12,7 +12,7 @@ import {
   START_COINS,
 } from '@/lib/economy'
 import { computeFeroxyStatus, type FeroxyStatus } from '@/lib/feroxy'
-import { visibleEffect } from '@/lib/effects'
+import { parseCustomEffect, visibleEffect, type CustomEffect } from '@/lib/effects'
 import { isAnimatedMedia } from '@/lib/media'
 import { createDefaultProfile, DEFAULT_OVERLAY_TEXT } from '@/lib/profile-defaults'
 import { getSocialPlatform, normalizeSocialUrl, type SocialPlatformId } from '@/lib/social-platforms'
@@ -69,6 +69,8 @@ type ProfileInput = Pick<
   | 'overlay_text'
   | 'song_url'
   | 'song_title'
+  | 'custom_effect'
+  | 'hidden_badges'
 >
 
 export class AccountError extends Error {
@@ -222,7 +224,9 @@ function buildPublicSnapshot(state: StoreState, handle: Handle): AccountSnapshot
       effect: visibleEffect(handle.profile.effect, feroxyActive),
     },
     links: handle.links,
-    badges: owner ? accountBadges(state, owner) : [],
+    badges: owner
+      ? accountBadges(state, owner).filter((badge) => !(handle.profile.hidden_badges ?? []).includes(badge))
+      : [],
     feroxyActive,
   }
 }
@@ -269,7 +273,14 @@ function parseLinks(value: unknown, fieldErrors: FieldErrors): SocialLink[] {
 
 const ANIMATED_MEDIA_MESSAGE = 'Animated GIFs and videos require an active Feroxy membership.'
 
-type ProfileContext = { feroxyActive: boolean; currentAvatar: string | null; currentBackground: string }
+type ProfileContext = {
+  feroxyActive: boolean
+  currentAvatar: string | null
+  currentBackground: string
+  currentCustomEffect: CustomEffect | null
+  currentHiddenBadges: BadgeId[]
+  ownedBadges: BadgeId[]
+}
 
 function parseProfileInput(body: unknown, context: ProfileContext): { profile: ProfileInput; links: SocialLink[] } {
   const fieldErrors: FieldErrors = {}
@@ -316,6 +327,26 @@ function parseProfileInput(body: unknown, context: ProfileContext): { profile: P
 
   if (songUrl && !isMp3Url(songUrl)) fieldErrors.song_url = SONG_URL_MESSAGE
 
+  // Omitted creator fields keep their saved values; an explicit null clears the custom effect.
+  const customEffectSource = readRecord(source, 'custom_effect')
+  const customEffect =
+    customEffectSource === undefined ? context.currentCustomEffect : parseCustomEffect(customEffectSource)
+  if (customEffectSource !== undefined && customEffectSource !== null && customEffect === null) {
+    fieldErrors.custom_effect = 'Invalid effect settings.'
+  }
+
+  // Only badges the account actually owns can be shown or hidden.
+  const hiddenBadgesSource = readRecord(source, 'hidden_badges')
+  const hiddenBadges = Array.isArray(hiddenBadgesSource)
+    ? Array.from(
+        new Set(
+          hiddenBadgesSource.filter(
+            (item): item is BadgeId => typeof item === 'string' && context.ownedBadges.includes(item as BadgeId),
+          ),
+        ),
+      )
+    : context.currentHiddenBadges
+
   const links = parseLinks(readRecord(body, 'links'), fieldErrors)
 
   if (Object.keys(fieldErrors).length > 0) {
@@ -333,6 +364,8 @@ function parseProfileInput(body: unknown, context: ProfileContext): { profile: P
       overlay_text: overlayText,
       song_url: songUrl || null,
       song_title: songUrl && songTitle ? songTitle : null,
+      custom_effect: customEffect,
+      hidden_badges: hiddenBadges,
     },
     links,
   }
@@ -513,6 +546,9 @@ export async function updateAccount(token: string, body: unknown): Promise<Accou
       feroxyActive: accountFeroxy(account).active,
       currentAvatar: handle.profile.avatar_url,
       currentBackground: handle.profile.background_value,
+      currentCustomEffect: handle.profile.custom_effect ?? null,
+      currentHiddenBadges: handle.profile.hidden_badges ?? [],
+      ownedBadges: accountBadges(state, account),
     })
     handle.profile = { ...handle.profile, ...input.profile }
     handle.links = input.links

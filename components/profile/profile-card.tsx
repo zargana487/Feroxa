@@ -2,7 +2,6 @@ import type { CSSProperties, ReactNode } from 'react'
 import { Eye, MapPin } from 'lucide-react'
 import { SocialLinkButton } from '@/components/profile/social-link-button'
 import { BadgeChips } from '@/components/economy/badge-chips'
-import { ProfileEffect } from '@/components/profile/profile-effect'
 import { fontFamilyFor, type ProfileStyle } from '@/lib/feroxy'
 import { isVideoMedia } from '@/lib/media'
 import type { BadgeId, Profile, SocialLink } from '@/lib/types'
@@ -43,7 +42,6 @@ export function ProfileCard({ profile, links, viewCount, badges = [], style = nu
       style={fontFamily ? { fontFamily } : undefined}
       className="relative w-full min-w-0 max-w-md overflow-hidden rounded-3xl border border-border bg-card/70 p-6 shadow-2xl shadow-background/60 backdrop-blur-xl sm:p-8"
     >
-      {profile.effect && <ProfileEffect effect={profile.effect} />}
       <header className="relative flex flex-col items-center gap-4 text-center">
         {profile.avatar_url && isVideoMedia(profile.avatar_url) ? (
           <video
