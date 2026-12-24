@@ -463,6 +463,7 @@ export async function registerAccount(
     const account: Account = {
       id: accountId,
       email,
+      discordId: null,
       passwordHash: hashPassword(password, passwordSalt),
       passwordSalt,
       token: createToken(),

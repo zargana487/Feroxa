@@ -95,6 +95,78 @@ export function BadgeIcon({ id, size = 20, className }: BadgeIconProps) {
   }
 
   switch (id) {
+    case 'owner':
+      return (
+        <svg {...common}>
+          <defs>
+            <linearGradient id={grad} x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#fef3c7" />
+              <stop offset="45%" stopColor="#fbbf24" />
+              <stop offset="100%" stopColor="#b45309" />
+            </linearGradient>
+          </defs>
+          <circle cx="16" cy="16" r="14.2" fill="#1a1203" stroke={`url(#${grad})`} strokeWidth="1.4" />
+          <path
+            d="M7.6 21.6 6.2 11.2l5.2 3.6L16 7.4l4.6 7.4 5.2-3.6-1.4 10.4z"
+            fill={`url(#${grad})`}
+            stroke="#78350f"
+            strokeWidth="1"
+            strokeLinejoin="round"
+          />
+          <rect x="7.6" y="21.6" width="16.8" height="3.4" rx="1.2" fill="#92400e" stroke="#451a03" strokeWidth=".8" />
+          <circle cx="6.2" cy="10.2" r="1.4" fill="#fef3c7" />
+          <circle cx="16" cy="6.2" r="1.4" fill="#fef3c7" />
+          <circle cx="25.8" cy="10.2" r="1.4" fill="#fef3c7" />
+        </svg>
+      )
+    case 'trusted_seller':
+      return (
+        <svg {...common}>
+          <defs>
+            <linearGradient id={grad} x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#6ee7b7" />
+              <stop offset="100%" stopColor="#047857" />
+            </linearGradient>
+          </defs>
+          <path
+            d="M16 2.5 26 6v8.1c0 6.3-3.8 11.5-10 15.4-6.2-3.9-10-9.1-10-15.4V6z"
+            fill={`url(#${grad})`}
+            stroke="#064e3b"
+            strokeWidth="1.2"
+            strokeLinejoin="round"
+          />
+          <path
+            d="m10.8 15.8 3.5 3.5 7-7.4"
+            fill="none"
+            stroke="#ecfdf5"
+            strokeWidth="2.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+      )
+    case 'trial':
+      return (
+        <svg {...common}>
+          <defs>
+            <linearGradient id={grad} x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#e9d5ff" />
+              <stop offset="55%" stopColor="#a855f7" />
+              <stop offset="100%" stopColor="#6d28d9" />
+            </linearGradient>
+          </defs>
+          <circle cx="16" cy="16" r="14" fill="#160b28" stroke={`url(#${grad})`} strokeWidth="1.4" />
+          <path
+            d="M10.4 7.6h11.2M10.4 24.4h11.2M11.8 8.6c0 4.2 2.5 5.6 4.2 7.4 1.7-1.8 4.2-3.2 4.2-7.4M11.8 23.4c0-4.2 2.5-5.6 4.2-7.4 1.7 1.8 4.2 3.2 4.2 7.4"
+            fill="none"
+            stroke="#f3e8ff"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          <path d="M13.8 21.7c.8-1.9 2-2.9 2.2-3.1.2.2 1.4 1.2 2.2 3.1z" fill="#c084fc" />
+        </svg>
+      )
     case 'og':
       return (
         <svg {...common}>

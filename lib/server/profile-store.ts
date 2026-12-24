@@ -1,13 +1,16 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { Redis } from '@upstash/redis'
+import type { AdminBadgeGrant } from '@/lib/admin'
 import type { FeroxyPlanId, FeroxyTier } from '@/lib/feroxy'
 import type { FtcMarketState } from '@/lib/ftc'
+import type { StoreGiveaway, StoreProduct } from '@/lib/store'
 import type { BadgeId, Profile, SocialLink, WalletTransaction } from '@/lib/types'
 
 export type Account = {
   id: string
   email: string
+  discordId?: string | null
   passwordHash: string
   passwordSalt: string
   token: string
@@ -82,6 +85,9 @@ export type StoreState = {
   paymentRequests?: PaymentRequest[]
   promoCodes?: Record<string, PromoCode>
   ftcMarket?: FtcMarketState
+  adminBadgeGrants?: AdminBadgeGrant[]
+  products?: StoreProduct[]
+  giveaways?: StoreGiveaway[]
 }
 
 type LegacyEntry = [
@@ -100,7 +106,7 @@ const REDIS = process.env.KV_REST_API_URL && process.env.KV_REST_API_TOKEN
 const globalForStore = globalThis as typeof globalThis & { feroxaFileState?: StoreState }
 
 function emptyState(): StoreState {
-  return { accounts: {}, handles: {}, promoCodes: {} }
+  return { accounts: {}, handles: {}, promoCodes: {}, adminBadgeGrants: [], products: [], giveaways: [] }
 }
 
 function isStoreState(value: unknown): value is StoreState {
@@ -112,6 +118,7 @@ function normalizeState(state: StoreState): StoreState {
   for (const account of Object.values(state.accounts)) {
     order += 1
     account.joinOrder ??= order
+    account.discordId ??= null
     account.feroxyStartDate ??= null
     account.feroxyUntil ??= null
     account.feroxyPlan ??= null
@@ -142,6 +149,9 @@ function normalizeState(state: StoreState): StoreState {
   }
   state.paymentRequests ??= []
   state.promoCodes ??= {}
+  state.adminBadgeGrants ??= []
+  state.products ??= []
+  state.giveaways ??= []
   return state
 }
 

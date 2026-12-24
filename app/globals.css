@@ -158,10 +158,48 @@
   background: var(--card);
 }
 
+/* --- Owner badge --- */
+@keyframes owner-badge-glow {
+  0%,
+  100% {
+    box-shadow:
+      0 0 14px -4px rgb(251 191 36 / 0.55),
+      inset 0 0 12px -8px rgb(253 230 138 / 0.6);
+  }
+  50% {
+    box-shadow:
+      0 0 24px -2px rgb(251 191 36 / 0.8),
+      inset 0 0 16px -6px rgb(253 230 138 / 0.75);
+  }
+}
+
+.owner-glow {
+  animation: owner-badge-glow 2.8s ease-in-out infinite;
+}
+
+.owner-tooltip {
+  opacity: 0;
+  transform: translateY(0.25rem);
+  transition:
+    opacity 150ms ease,
+    transform 150ms ease;
+}
+
+.owner-badge:hover .owner-tooltip,
+.owner-badge:focus-within .owner-tooltip {
+  opacity: 1;
+  transform: translateY(0);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .feroxy-opal-badge,
   .feroxy-neon,
-  .feroxy-frame::before {
+  .feroxy-frame::before,
+  .owner-glow {
     animation: none;
+  }
+
+  .owner-tooltip {
+    transition: none;
   }
 }

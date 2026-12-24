@@ -1,9 +1,12 @@
 import type { FeroxyTier } from '@/lib/feroxy'
 
 export const BADGE_IDS = [
+  'owner',
   'dev',
   'verified',
   'vip',
+  'trusted_seller',
+  'trial',
   'bughunter',
   'feroxy_opal',
   'feroxy_emerald',
@@ -36,6 +39,17 @@ export const BADGE_META: Record<BadgeId, { label: string; description: string }>
   dev: { label: 'Dev', description: 'Part of the Feroxa Bot development team.' },
   vip: { label: 'VIP', description: 'Special VIP member.' },
   verified: { label: 'Verified / Partner', description: 'Verified account or official partner.' },
+  owner: { label: 'Owner Crown', description: 'Feroxa Bot sahibi ve kurucusu.' },
+  trusted_seller: { label: 'Güvenilir Satıcı', description: 'Mağazada güvenilir satıcı olarak doğrulandı.' },
+  trial: { label: 'Deneme Sürümü', description: 'Mağazada deneme sürümü erişimi.' },
+}
+
+// Yönetici panelinden atanabilen rozetler.
+export const ADMIN_BADGES = ['owner', 'vip', 'trusted_seller', 'trial'] as const
+export type AdminBadgeId = (typeof ADMIN_BADGES)[number]
+
+export function isAdminBadge(value: unknown): value is AdminBadgeId {
+  return typeof value === 'string' && (ADMIN_BADGES as readonly string[]).includes(value)
 }
 
 export function isBadgeId(value: unknown): value is BadgeId {
