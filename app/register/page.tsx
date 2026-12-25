@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { useUsernameAvailability } from '@/lib/cinema/use-username-availability'
-import { At, Check, Mail, KeyRound, ShieldCheck, Loader2, X } from 'lucide-react'
+import { AtSign, Check, Mail, KeyRound, ShieldCheck, Loader2, X } from 'lucide-react'
 
 type Step = 'form' | 'otp' | 'done'
 
@@ -106,7 +106,7 @@ export default function RegisterPage() {
             <label className="block">
               <span className="text-xs font-medium text-zinc-300">Kullanıcı Adı</span>
               <div className="relative mt-1">
-                <At className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-zinc-500" aria-hidden="true" />
+                <AtSign className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-zinc-500" aria-hidden="true" />
                 <input
                   type="text"
                   value={username}
